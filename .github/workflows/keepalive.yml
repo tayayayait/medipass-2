@@ -1,0 +1,18 @@
+# 0원 Keep-Alive 워크플로우 (12/4 이후 원격 URL 배포 시 활성화)
+# GitHub Repository Settings > Secrets and variables > Actions > Variables에
+# MEDIPASS_HEALTH_URL (예: https://medipass-mcp-xxxx.a.run.app/healthz) 등록 시 작동합니다.
+name: MediPass Zero-Cost KeepAlive
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    if: ${{ vars.MEDIPASS_HEALTH_URL != '' }}
+    steps:
+      - name: Ping /healthz
+        run: |
+          curl --fail --silent --show-error --max-time 10 "${{ vars.MEDIPASS_HEALTH_URL }}"

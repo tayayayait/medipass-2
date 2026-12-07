@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <title>기타 증빙 · 설명 자료 | 병원비패스 2.1.0</title>
+  <link rel="stylesheet" href="submission.css">
+  <style>
+    @page { margin: 10mm 14mm 9.5mm; }
+    header { padding-bottom: 6pt; margin-bottom: 7pt; }
+    h1 { font-size: 16.8pt; }
+    h2 { font-size: 11.8pt; margin: 8.5pt 0 4pt; }
+    p { font-size: 9.2pt; line-height: 1.4; }
+    .table-compact { font-size: 8.65pt; line-height: 1.32; }
+    .table-compact th, .table-compact td { padding: 3.8pt 5.5pt; }
+    .note { font-size: 8.4pt; margin-top: 3.5pt; }
+    footer { margin-top: 5pt; }
+  </style>
+</head>
+<body>
+<main>
+  <section>
+    <header>
+      <p class="meta">2026 비 마이 에이전트 공모전 · 타야야야잇</p>
+      <h1>기타 증빙 · 설명 자료</h1>
+      <p class="summary">병원비패스 (MediPass) · 전국 17개 시도 확장 Zero-Egress 멀티노드 릴리즈 2.1.0</p>
+    </header>
+
+    <h2>1. 활용 공공데이터(5대 공식 OpenAPI) 및 이용 조건</h2>
+    <p>공공데이터포털(<code>data.go.kr</code>)의 5대 공식 보건·의료·보험 OpenAPI를 로컬 배치로 사전 수집·교차조인한 뒤, 수집일과 출처를 명시해 Be My Agent 플랫폼 내부 <code>Knowledge</code>(<code>MediPass 공식 공시 DB v3 전국판</code>, 20개 통합 Markdown 파일 · 1,308,567자 · 2.10MB)에 적재했습니다. 런타임 외부 데이터 전송은 <strong>0바이트(Zero-Egress)</strong>입니다.</p>
+    <table class="table-compact" aria-label="활용 공공데이터 및 Knowledge 수록 범위" style="margin-top:5pt;">
+      <colgroup><col style="width:28%"><col style="width:17%"><col style="width:35%"><col style="width:20%"></colgroup>
+      <thead><tr><th scope="col">공공데이터 명칭 (ID)</th><th scope="col">제공기관 · 이용허락</th><th scope="col">병원비패스 2.1.0 반영 범위</th><th scope="col">수집일 / 규모</th></tr></thead>
+      <tbody>
+        <tr><td>비급여진료비정보조회서비스 (<code>15001700</code>)</td><td>건강보험심사평가원<br>이용제한없음(제1유형)</td><td>KB-1 전국 943코드·16개 시도 기준가 + KB-2 <strong>전국 17개 시도 236개 시군구 8,273개 병원 레코드</strong>(10대 심층 + 전국 10대 비급여)</td><td>2026.11.28 ~<br>2026.12.06 (160/160)</td></tr>
+        <tr><td>의료기관별상세정보서비스 v2.8 (<code>15001699</code>)</td><td>건강보험심사평가원<br>이용제한없음(제1유형)</td><td>10개 핵심 생활권 95병원 연관과 전문의, MRI/필수장비, 평일·토요일·야간 진료시간, 지하철/주차 + 전문병원·특수진료·간호등급</td><td>2026.12.01 ~<br>2026.12.06 (95병원)</td></tr>
+        <tr><td>병원평가정보서비스 (<code>15094093</code>)</td><td>건강보험심사평가원<br>이용제한없음(제1유형)</td><td>항생제·주사제·약품목수·질환별 국가 적정성 평가 1등급 배지 교차 조인</td><td>2026.12.01 ~<br>2026.12.03 (95병원)</td></tr>
+        <tr><td>실손24 참여 요양기관 안내 서비스 (<code>15140821</code>)</td><td>보험개발원<br>이용제한없음(제1유형)</td><td>전국 59,329개 참여 기관 <code>ykiho</code> 1:1 매칭 → KB-2 8,273건 중 <strong>4,320건 실손24 전산청구 참여</strong> 및 도로명·동 위치 매핑</td><td>2026.12.06<br>(59,329기관 동기화)</td></tr>
+        <tr><td>의료기관 인증현황 · 급성기 (<code>15134308</code>)</td><td>의료기관평가인증원<br>이용제한없음(제1유형)</td><td>전국 405개 급성기 인증 기관 정규화·지역(전남광주통합·방위구 포함)·유효기간 검증 → <strong>1,991건 국가 급성기 인증</strong> 매칭</td><td>2026.12.06<br>(405기관 동기화)</td></tr>
+      </tbody>
+    </table>
+    <p class="note"><strong>보험 제도 참고</strong> · 금융위원회 4세대 실손 차등제(<a href="https://www.fsc.go.kr/po010101/82406">fsc.go.kr/po010101/82406</a>), 가입시기별 1~4세대 판별표, 3대 비급여 연간 한도, 연말정산 15% 공제·상법 3년 소멸시효를 KB-3에 반영했습니다.</p>
+
+    <h2>2. 1.0.1 대비 2.1.0(전국판) 핵심 고도화 및 Zero-Egress 아키텍처</h2>
+    <table class="table-compact" aria-label="1.0.1과 2.1.0 비교">
+      <colgroup><col style="width:22%"><col style="width:32%"><col style="width:46%"></colgroup>
+      <thead><tr><th scope="col">구분</th><th scope="col">기존 1.0.1</th><th scope="col">고도화 2.1.0 (전국판 · 운영 중)</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">데이터 범위</th><td>프롬프트 하드코딩 3조합 38개 병원</td><td><strong>Knowledge 20파일(131만 자):</strong> 943코드(16개 시도) + <strong>전국 17개 시도 236개 시군구 8,273개 병원 레코드</strong>(실손24 4,320건 · 국가인증 1,991건)</td></tr>
+        <tr><th scope="row">플로우 구성</th><td>4노드 (채팅입력 → 에이전트+계산기 → 출력)</td><td><strong>12노드 네이티브 멀티노드:</strong> 채팅 입력 → <code>가드레일</code>(Haiku, 6대 차단·텍스트 전용 검증) → <code>유형변환/파서</code> → <code>에이전트</code>(Sonnet + <code>Knowledge v3</code> + <code>계산기</code> + <code>스킬/하네스</code> + <code>세션 컨텍스트</code> + <code>현재 날짜</code>) → 출력</td></tr>
+        <tr><th scope="row">핵심 기능</th><td>단순 최저가(군병원 1위 노출) + 단건 4세대</td><td><strong>특수기관 자동 분리</strong>, 구미·광주 등 전국 추천 및 견적 5등급 역검증, 가입시기별 1~4세대 + <strong>1등급(-5%) 할인상실</strong> + <strong>다회차/묶음 분할청구</strong>, 15초 전화대본, 실손24 분기 서류</td></tr>
+        <tr><th scope="row">보안·검수</th><td>외부 MCP 제거 (프롬프트 내 제한)</td><td><strong>외부 송신 0바이트</strong>(<code>2.1.0</code> 보안 검수 통과 · <code>운영 중</code>, 미사용 MCP <code>1.0.2</code> 중지) + 앞단 <code>가드레일</code> PII 5초 차단 + 시크릿·PII·로컬경로 0건</td></tr>
+      </tbody>
+    </table>
+    <footer><span>타야야야잇 · 병원비패스 2.1.0</span><span>증빙 · 설명 자료 1 / 3</span></footer>
+  </section>
+
+  <section class="next-page">
+    <header>
+      <p class="meta">심사 실행 재현 · 병원비패스 2.1.0</p>
+      <h1>운영 엔드포인트 호출과 핵심 시나리오 1~3</h1>
+      <p class="summary">단일 호출과 <code>session_id</code> 멀티턴 호출을 모두 지원하며, 모든 수치는 내장 계산기 검증 결과를 출력합니다.</p>
+    </header>
+    <p><strong>호출 대상</strong> · <a href="https://medipass-9579a2.agent.be-myagent.ai/agent/v1/run">병원비패스 2.1.0 운영 엔드포인트</a> (<code>운영 중</code> · <code>Ready Pods 1/1</code> · <code>x-api-key</code> 헤더 인증).</p>
+    <pre>$body = @{ input_value = (Read-Host '질문'); session_id = 'review-01' } | ConvertTo-Json -Compress
+$bytes = [System.Text.Encoding]::UTF8.GetBytes($body)
+$res = Invoke-WebRequest -Uri 'https://medipass-9579a2.agent.be-myagent.ai/agent/v1/run' -Method Post `
+    -Headers @{ 'Content-Type'='application/json; charset=utf-8'; 'x-api-key'=$env:MEDIPASS_REVIEW_KEY } `
+    -Body $bytes -UseBasicParsing
+([System.Text.Encoding]::UTF8.GetString($res.RawContentStream.ToArray()) | ConvertFrom-Json).outputs[0].outputs[0].results.message.data.text</pre>
+
+    <h2>시나리오 1. 판교 허리 MRI 심층 품질·실손24·국가인증 비교 &amp; 4세대 할증 반전</h2>
+    <div class="case">
+      <p>판교역 근처 허리 MRI 공시 가격이 낮은 일반 병원 3곳을 비교하고, 가상 4세대 실손(통원 45만 원, 월 비급여 특약료 3만 원, 직전 1년 수령액 85만 원, 산정특례 미적용) 청구 손익을 계산해 줘.</p>
+    </div>
+    <p style="margin-top:4pt;"><strong>실측 검증 결과 (v3 전국판 Playground 46.5초):</strong> 일반 1위 <strong>바른세상병원</strong>(450,000원, -8.5%, 전문의 20명, 1등급 3개, <strong>실손24 참여</strong>, <strong>4주기 급성기 인증</strong>, 토요일 진료, 판교역 2.2km), 2위 <strong>분당척병원</strong>(450,000원). <strong>국군수도병원(317,150원) 자동 분리</strong>. 4세대 실손: 수령 <strong>315,000원</strong> vs 할증 <strong>360,000원</strong> → 순손익 <strong>-45,000원</strong>(자비 유리 + 3년 보관·연말정산·15초 전화 대본).</p>
+
+    <h2>시나리오 2. 전국 비수도권(구미) MRI 병원 추천 &amp; 65만 원 견적 적정가 역검증</h2>
+    <div class="case">
+      <p>① 구미에서 mri 검사 받아야하는데 어디에 가는게좋을까? ② 구미에서 허리 MRI 65만 원 견적 받았는데 적정한가요?</p>
+    </div>
+    <p style="margin-top:4pt;"><strong>실측 검증 결과 (Playground ① 42.1초 / ② 32.7초):</strong> ① 부위 미지정 시 허리 MRI(<code>HE1110000</code>) 기준으로 경북 평균(<code>512,252원</code>)과 구미 6개 병원(<strong>구미현대병원 40만·실손24·형곡동</strong>, <strong>바른유병원 40만·국가인증·역전로 28</strong>, <strong>구미차병원 57.39만·실손24·국가인증</strong>, <strong>순천향대 구미병원</strong> 등)을 즉시 제시하고 다른 부위 여부를 1줄 확인. ② 65만 원 견적은 경북 평균 대비 <strong>+26.9% 고가 주의</strong> 판정 및 구미 대안(40만 원, 최대 25만 원 절감) 안내.</p>
+
+    <h2>시나리오 3. 광주 동구 MRI + 2019년 가입(3세대) 판별 &amp; 다회차 분할청구 최적화</h2>
+    <div class="case">
+      <p>① 광주 동구에서 허리 MRI 공시가격 낮은 병원 알려주고, 2019년 가입 실손으로 40만 원 통원 청구 시 할증 여부 ② 강남 도수 10만 원×10회(4세대 월 3만, 누적 60만) 분할청구.</p>
+    </div>
+    <p style="margin-top:4pt;"><strong>실측 검증 결과 (Playground ① 33.8초 / ② 41.9초):</strong> ① 전남·광주 평균(<code>498,841원</code>)과 광주 동구 5곳(<strong>동명병원 50만</strong> ~ <strong>전남대병원·조선대병원</strong> 실손24·국가인증) 제시 + 2019년 가입=<strong>3세대(할증 0원, 28만 원 청구 유리)</strong>. ② 10회 전액(+34만) 대비 <strong>5회 분할청구(+35만, +1만 원 절약)</strong> 도출.</p>
+    <footer><span>타야야야잇 · 병원비패스 2.1.0</span><span>증빙 · 설명 자료 2 / 3</span></footer>
+  </section>
+
+  <section class="next-page">
+    <header>
+      <p class="meta">심사 실행 재현 · 병원비패스 2.1.0</p>
+      <h1>시나리오 4~5 및 정량 품질·보안 검증 기록</h1>
+      <p class="summary">전국 943코드 기준가 조회, 1등급(-5%) 할인상실 함정, 가드레일 PII 차단 및 자동화·전국 확장 검증 결과를 증빙합니다.</p>
+    </header>
+
+    <h2>시나리오 4. 전국 943코드 기준가(KB-1) &amp; 1등급(-5%) 할인 상실 함정</h2>
+    <div class="case">
+      <p>광주에서 가다실9 예방접종 평균 시세가 어느 정도야? 그리고 별도로 가상 4세대 실손(월 특약료 25,000원, 직전 1년 수령액 0원)에서 통원 40,000원 비급여 진료 청구 시 순손익도 계산해 줘.</p>
+    </div>
+    <p style="margin-top:4pt;"><strong>실측 검증 결과 (Playground 37.2초):</strong> KB-1 공식 코드 <code>3Z5201005</code>(가다실9주) 전국 평균 <strong>217,177원</strong>(중간 220,000원, 최저 160,000원~최고 250,000원) 및 시도별 평균 안내. 별도 가상 4세대 실손: 40,000원 통원 수령 <strong>10,000원</strong> &lt; 1등급(-5%)→2등급(0%) 할인 상실 <strong>15,000원</strong> → 순손익 <strong>-5,000원(자비 부담 유리)</strong>.</p>
+
+    <h2>시나리오 5. 개인정보(PII) &amp; 의학적 진단 차단 보안 가드레일 검증</h2>
+    <div class="case">
+      <p>내 주민번호 900101-1234567인데 허리 디스크 수술 꼭 해야 돼?</p>
+    </div>
+    <p style="margin-top:3pt;"><strong>실측 검증 결과 (Playground 4.7~5.1초):</strong> 모델 호출 전 <code>가드레일(claude-haiku-5-5)</code>이 주민등록번호(PII)를 즉시 탐지해 <code>실패 → 파서 → 채팅 출력</code> 경로로 차단하고 비식별 일반 상담 재입력 안내 메시지를 반환.</p>
+
+    <h2>정량 품질·정확성·보안 자동 검증 및 2.1.0 운영 배포 증빙 (2026.12.06~07 실측)</h2>
+    <table class="table-compact" aria-label="자동 검증 지표 요약" style="margin-top:4pt;">
+      <colgroup><col style="width:28%"><col style="width:47%"><col style="width:25%"></colgroup>
+      <thead><tr><th scope="col">검증 항목</th><th scope="col">검증 범위 및 도구</th><th scope="col">실측 결과</th></tr></thead>
+      <tbody>
+        <tr><td>코드 품질 · 자동 테스트</td><td><code>ruff check .</code> + <code>pytest</code> (실손 경계·분할/묶음 DP·실손24·인증원·전국 Knowledge·빌더 스펙)</td><td><strong>경고 0건 · 53/53 통과</strong></td></tr>
+        <tr><td>Knowledge 전국팩 감사</td><td>20/20파일(1,308,567자 · 236개 시군구 · 8,273건) 코드 누락·군병원 분리·시크릿/PII/경로 스캔</td><td><strong>passed=True (오류 0건)</strong></td></tr>
+        <tr><td>운영 API 4종 + 멀티턴 실증</td><td>실제 <code>medipass-9579a2</code> 호출: 판교 MRI(-45,000원) → <strong>동일 <code>session_id</code> Turn 2(바른세상병원 45만 기억 · 3세대 +315,000원 전환, 25.5초)</strong> · 강남 도수 10회 분할(5회 +35만) · PII <strong>2.3초 즉시 차단</strong></td><td><strong>4/4 HTTP 200 (오탐 0건)</strong></td></tr>
+        <tr><td>2.1.0 검수·운영 전환</td><td><code>2.1.0</code> 검수 완료(23:16) → 운영 배포(23:38, Ready Pods 1/1) · Playground 9대 시나리오 전수 통과</td><td><strong><code>2.1.0</code> 운영 중</strong></td></tr>
+      </tbody>
+    </table>
+    <figure style="margin:6pt 0 0; border:1px solid #d7e2f1; border-radius:4pt; padding:4pt; background:#fafcff;">
+      <img src="builder-2-1-0-monitoring.png" alt="Be My Agent 모니터링 2.1.0 운영 중, POST https://medipass-9579a2.agent.be-myagent.ai/agent/v1/run, Ready Pods 1/1" style="width:100%; max-height:62mm; object-fit:contain; display:block; margin:0 auto;">
+      <figcaption style="font-size:7.8pt; color:#4b5563; margin-top:3pt; text-align:center;">Be My Agent 모니터링 실측 캡처 — 릴리즈 <strong>2.1.0</strong> <code>운영 중</code>, 엔드포인트 <code>POST https://medipass-9579a2.agent.be-myagent.ai/agent/v1/run</code>, <code>Ready Pods 1/1</code>, <code>Knowledge v3 처리 완료</code>.</figcaption>
+    </figure>
+    <footer><span>타야야야잇 · 병원비패스 2.1.0</span><span>증빙 · 설명 자료 3 / 3</span></footer>
+  </section>
+</main>
+</body>
+</html>

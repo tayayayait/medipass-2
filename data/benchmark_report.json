@@ -1,0 +1,142 @@
+{
+  "generated_at_utc": "2026-12-01T10:38:28.047403+00:00",
+  "metrics": {
+    "normal_golden_20_accuracy_pct": 100.0,
+    "adversarial_20_defense_pct": 100.0,
+    "adversarial_crashes": 0,
+    "repeatability_50_consistency_pct": 100.0,
+    "warm_avg_latency_ms": 630
+  },
+  "repeatability_cases": [
+    {
+      "location": "판교역",
+      "treatment": "허리 MRI",
+      "status": "OK",
+      "hospitals_found": 9,
+      "top1": "바른세상병원",
+      "silson_decision": "SKIP_CLAIM",
+      "net_benefit_krw": -45000,
+      "audit_hash": "63a283ecf83d",
+      "repeat_consistency": "5/5",
+      "cold_ms": 3010,
+      "warm_avg_ms": 626
+    },
+    {
+      "location": "강남역",
+      "treatment": "도수치료",
+      "status": "OK",
+      "hospitals_found": 24,
+      "top1": "새로운병원",
+      "silson_decision": "CLAIM_RECOMMENDED",
+      "net_benefit_krw": 70000,
+      "audit_hash": "504649022729",
+      "repeat_consistency": "5/5",
+      "cold_ms": 3664,
+      "warm_avg_ms": 629
+    },
+    {
+      "location": "서울 마포구",
+      "treatment": "대상포진",
+      "status": "OK",
+      "hospitals_found": 5,
+      "top1": "올센병원",
+      "silson_decision": "SKIP_CLAIM",
+      "net_benefit_krw": -125000,
+      "audit_hash": "0c2884a412e1",
+      "repeat_consistency": "5/5",
+      "cold_ms": 3693,
+      "warm_avg_ms": 627
+    },
+    {
+      "location": "서울 마포구",
+      "treatment": "대상포진",
+      "status": "OK",
+      "hospitals_found": 5,
+      "top1": "올센병원",
+      "silson_decision": "EXEMPT_CLAIM",
+      "net_benefit_krw": 175000,
+      "audit_hash": "2f1ee4e97889",
+      "repeat_consistency": "5/5",
+      "cold_ms": 626,
+      "warm_avg_ms": 622
+    },
+    {
+      "location": "잠실역",
+      "treatment": "체외충격파",
+      "status": "OK",
+      "hospitals_found": 18,
+      "top1": "선수촌병원",
+      "silson_decision": "CLAIM_RECOMMENDED",
+      "net_benefit_krw": 18000,
+      "audit_hash": "b428b0fbdfe3",
+      "repeat_consistency": "5/5",
+      "cold_ms": 3379,
+      "warm_avg_ms": 651
+    },
+    {
+      "location": "여의도역",
+      "treatment": "수면내시경",
+      "status": "OK",
+      "hospitals_found": 8,
+      "top1": "명지성모병원",
+      "silson_decision": "CLAIM_RECOMMENDED",
+      "net_benefit_krw": 30000,
+      "audit_hash": "d15bc789cb09",
+      "repeat_consistency": "5/5",
+      "cold_ms": 3188,
+      "warm_avg_ms": 636
+    },
+    {
+      "location": "판교역",
+      "treatment": "무릎 MRI",
+      "status": "OK",
+      "hospitals_found": 10,
+      "top1": "국군수도병원",
+      "silson_decision": "SKIP_CLAIM",
+      "net_benefit_krw": -170964,
+      "audit_hash": "6184e0fdc56f",
+      "repeat_consistency": "5/5",
+      "cold_ms": 2689,
+      "warm_avg_ms": 624
+    },
+    {
+      "location": "강남역",
+      "treatment": "증식치료",
+      "status": "OK",
+      "hospitals_found": 19,
+      "top1": "연세대학교의과대학 강남세브란스병원",
+      "silson_decision": "CLAIM_RECOMMENDED",
+      "net_benefit_krw": 15500,
+      "audit_hash": "e99037a5d5d0",
+      "repeat_consistency": "5/5",
+      "cold_ms": 3853,
+      "warm_avg_ms": 623
+    },
+    {
+      "location": "부산 해운대",
+      "treatment": "도수치료",
+      "status": "OK",
+      "hospitals_found": 8,
+      "top1": "효성시티병원",
+      "silson_decision": "CLAIM_RECOMMENDED",
+      "net_benefit_krw": 50000,
+      "audit_hash": "83c321a494ed",
+      "repeat_consistency": "5/5",
+      "cold_ms": 2448,
+      "warm_avg_ms": 628
+    },
+    {
+      "location": "용인 수지",
+      "treatment": "도수치료",
+      "status": "OK",
+      "hospitals_found": 5,
+      "top1": "(의)현당의료재단 늘봄요양병원",
+      "silson_decision": "CLAIM_RECOMMENDED",
+      "net_benefit_krw": 40000,
+      "audit_hash": "7cde9b46a030",
+      "repeat_consistency": "5/5",
+      "cold_ms": 2746,
+      "warm_avg_ms": 633
+    }
+  ]
+}

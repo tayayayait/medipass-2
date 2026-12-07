@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>병원비패스 (MediPass) — 비급여 실가격 · 전문의 · 4세대 실손 할증 손익분기</title>
+
+  <!-- Pretendard Variable (OFL-1.1) -->
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+  <link rel="stylesheet" as="style" crossorigin
+    href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
+
+  <!-- Toastify CSS (MIT) -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/toastify-js@1.12.0/src/toastify.min.css" />
+
+  <!-- Tailwind CSS CDN (MIT) -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Chart.js 4.5.1 (MIT) -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js"></script>
+
+  <!-- Lucide Icons (ISC/MIT) -->
+  <script src="https://unpkg.com/lucide@0.475.0/dist/umd/lucide.min.js"></script>
+
+  <!-- Fuse.js 7.1.0 (Apache-2.0) -->
+  <script src="https://cdn.jsdelivr.net/npm/fuse.js@7.1.0/dist/fuse.min.js"></script>
+
+  <!-- Toastify JS (MIT) -->
+  <script src="https://cdn.jsdelivr.net/npm/toastify-js@1.12.0/src/toastify.min.js"></script>
+
+  <!-- html-to-image (MIT) -->
+  <script src="https://cdn.jsdelivr.net/npm/html-to-image@1.11.13/dist/html-to-image.js"></script>
+
+  <!-- Naver Web Dynamic Map JS v3 -->
+  <script src="https://oapi.map.naver.com/openapi/v3/maps.js?ncpKeyId=__NCP_MAP_CLIENT_ID__"></script>
+
+  <style>
+    :root {
+      --mp-bg: #f6f8fa;
+      --mp-surface: #ffffff;
+      --mp-ink: #0f172a;
+      --mp-muted: #475569;
+      --mp-border: #dce3ec;
+      --mp-teal: #0f766e;
+      --mp-teal-soft: #f0fdfa;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: "Pretendard Variable", "Pretendard", -apple-system, BlinkMacSystemFont, "Malgun Gothic", sans-serif;
+      background-color: var(--mp-bg);
+      color: var(--mp-ink);
+      word-break: keep-all;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    ::selection {
+      background-color: #99f6e4;
+      color: #0f172a;
+    }
+
+    :focus-visible {
+      outline: 2px solid #0f766e;
+      outline-offset: 2px;
+    }
+
+    .tabular {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Subtle branded scrollbars */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #f1f5f9; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+    /* Range slider polish */
+    input[type="range"] {
+      accent-color: #0f766e;
+      cursor: pointer;
+    }
+
+    /* Skeleton shimmer */
+    .skeleton {
+      background: linear-gradient(90deg, #e2e8f0 25%, #f1f5f9 50%, #e2e8f0 75%);
+      background-size: 200% 100%;
+      animation: mp-shimmer 1.3s ease-in-out infinite;
+    }
+    @keyframes mp-shimmer {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+
+    /* Verdict tint surfaces */
+    .verdict-skip { background: #fff1f2; border-color: #fda4af; color: #881337; }
+    .verdict-pass { background: #ecfdf5; border-color: #6ee7b7; color: #064e3b; }
+    .verdict-exempt { background: #eff6ff; border-color: #93c5fd; color: #1e3a8a; }
+    .verdict-neutral { background: #f8fafc; border-color: #cbd5e1; color: #334155; }
+
+    /* Hospital card selected state */
+    .hosp-card-active {
+      border-color: #0f766e !important;
+      background-color: #f0fdfa !important;
+      box-shadow: 0 0 0 1px #0f766e;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+  <a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:bg-slate-900 focus:text-white focus:px-4 focus:py-2 focus:rounded-lg focus:text-sm">
+    본문으로 건너뛰기
+  </a>
+
+  <!-- Top Navigation Bar -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0 flex-1 overflow-hidden">
+        <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-teal-700 text-white font-extrabold flex items-center justify-center text-sm shrink-0 tracking-tight" aria-hidden="true">
+          MP
+        </div>
+        <div class="min-w-0 overflow-hidden">
+          <h1 class="text-sm sm:text-lg font-extrabold tracking-tight text-slate-900 truncate">
+            병원비패스 <span class="text-teal-700">MediPass</span>
+          </h1>
+          <p class="text-[11px] sm:text-xs text-slate-600 truncate">
+            심평원 공식 비급여 · 전문의·평가등급 · 4세대 실손 검증
+          </p>
+        </div>
+      </div>
+
+      <nav class="flex items-center gap-1.5 shrink-0" aria-label="서비스 정보 및 도구">
+        <a href="#aiStudioCard"
+          class="inline-flex items-center gap-1 min-h-[38px] px-2.5 py-1.5 rounded-lg border border-teal-300 bg-teal-50 hover:bg-teal-100 text-teal-900 text-xs font-bold transition-colors whitespace-nowrap">
+          <i data-lucide="sparkles" class="w-3.5 h-3.5 text-teal-700" aria-hidden="true"></i>
+          <span>Gemini AI</span>
+        </a>
+        <a href="#quoteAuditCard"
+          class="hidden md:inline-flex items-center gap-1 min-h-[38px] px-2.5 py-1.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-900 text-xs font-bold transition-colors whitespace-nowrap">
+          <i data-lucide="receipt" class="w-3.5 h-3.5 text-rose-700" aria-hidden="true"></i>
+          <span>견적 진단</span>
+        </a>
+        <a href="#bundleWorkbenchCard"
+          class="hidden sm:inline-flex items-center gap-1 min-h-[38px] px-2.5 py-1.5 rounded-lg border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-950 text-xs font-bold transition-colors whitespace-nowrap">
+          <i data-lucide="package-check" class="w-3.5 h-3.5 text-amber-700" aria-hidden="true"></i>
+          <span>패키지</span>
+        </a>
+        <button id="exportPngBtn" type="button" disabled
+          class="hidden xl:inline-flex items-center gap-1 min-h-[38px] px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed whitespace-nowrap">
+          <i data-lucide="image-down" class="w-3.5 h-3.5 text-teal-700" aria-hidden="true"></i>
+          <span>카드 저장</span>
+        </button>
+        <a href="/docs" target="_blank" rel="noopener"
+          class="inline-flex items-center gap-1 min-h-[38px] px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold transition-colors whitespace-nowrap">
+          <i data-lucide="file-code-2" class="w-3.5 h-3.5" aria-hidden="true"></i>
+          <span>OpenAPI</span>
+        </a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main 12-Column Workbench -->
+  <main id="main-content" class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 grid grid-cols-1 lg:grid-cols-12 gap-5 flex-1">
+
+    <!-- TOP FULL-WIDTH: Gemini 3.8 Flash AI Agent Studio (Live Tool-Calling Chat + Multimodal Receipt Scanner) -->
+    <section id="aiStudioCard" aria-label="Gemini 3.8 Flash AI 에이전트 스튜디오"
+      class="lg:col-span-12 bg-white rounded-2xl border border-teal-200 shadow-sm overflow-hidden scroll-mt-20">
+      <div class="px-5 py-3.5 bg-gradient-to-r from-teal-900 via-teal-800 to-slate-900 text-white flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-8 h-8 rounded-lg bg-white/15 border border-white/20 flex items-center justify-center shrink-0">
+            <i data-lucide="sparkles" class="w-4 h-4 text-teal-200" aria-hidden="true"></i>
+          </div>
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-2">
+              <h2 class="text-sm sm:text-base font-extrabold tracking-tight">Gemini 3.8 Flash AI 에이전트 스튜디오</h2>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-teal-400/20 text-teal-100 border border-teal-300/30 whitespace-nowrap">
+                Interactions API · 7종 결정론 MCP 도구 연동
+              </span>
+            </div>
+            <p class="text-[11px] text-teal-100/85 mt-0.5">
+              자연어 질문 또는 병원 견적서·영수증 사진 1장으로 심평원 실가격·4세대 실손 할증·DP 분할청구를 즉시 실행합니다.
+            </p>
+          </div>
+        </div>
+
+        <div role="tablist" aria-label="Gemini AI 기능 전환" class="inline-flex rounded-xl bg-white/10 p-1 border border-white/15 shrink-0">
+          <button id="aiTabChatBtn" type="button" role="tab" aria-selected="true" aria-controls="aiChatPanel"
+            class="ai-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-teal-900 shadow-sm transition-colors cursor-pointer inline-flex items-center gap-1.5">
+            <i data-lucide="message-square-text" class="w-3.5 h-3.5" aria-hidden="true"></i>
+            <span>실시간 AI 상담</span>
+          </button>
+          <button id="aiTabScanBtn" type="button" role="tab" aria-selected="false" aria-controls="aiScanPanel"
+            class="ai-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold text-teal-100 hover:text-white transition-colors cursor-pointer inline-flex items-center gap-1.5">
+            <i data-lucide="scan-line" class="w-3.5 h-3.5" aria-hidden="true"></i>
+            <span>견적서·영수증 스캐너</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Tab Panel 1: Gemini 3.8 Flash Live Function-Calling Chat -->
+      <div id="aiChatPanel" role="tabpanel" aria-labelledby="aiTabChatBtn" class="p-4 sm:p-5 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="대표 자연어 질문 예시">
+            <button type="button" data-ai-prompt="판교역 근처 토요일에 문 여는 허리 MRI 병원 추천해 주고, 나 4세대 실손(월 비급여 보험료 2만5천원, 올해 누적 85만원 수령)인데 청구하는 게 이득인지 알려줘."
+              class="ai-prompt-chip text-[11px] font-semibold px-2.5 py-1.5 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-900 border border-teal-200 transition-colors cursor-pointer text-left">
+              판교 토요일 허리 MRI + 4세대 실손 판정
+            </button>
+            <button type="button" data-ai-prompt="성남시 분당구에서 허리 MRI 65만원 견적 받았는데 바가지인가요? 더 합리적인 대안 병원 3곳도 알려줘."
+              class="ai-prompt-chip text-[11px] font-semibold px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-900 border border-rose-200 transition-colors cursor-pointer text-left">
+              분당 허리 MRI 65만 원 바가지 역검증
+            </button>
+            <button type="button" data-ai-prompt="허리 MRI 45만원 1회, 도수치료 10만원 3회, 체외충격파 8만원 2회 묶음 진료 예정이야. 4세대 실손(월 3만원, 올해 누적 55만원)인데 어떤 항목만 청구하고 어떤 걸 자비로 내야 제일 이득이야?"
+              class="ai-prompt-chip text-[11px] font-semibold px-2.5 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-950 border border-amber-200 transition-colors cursor-pointer text-left">
+              MRI+도수+충격파 묶음 최적 분할청구
+            </button>
+          </div>
+          <button id="aiChatResetBtn" type="button"
+            class="text-[11px] font-semibold text-slate-600 hover:text-slate-900 px-2.5 py-1 rounded-lg border border-slate-200 hover:bg-slate-50 cursor-pointer transition-colors whitespace-nowrap">
+            새 대화
+          </button>
+        </div>
+
+        <div id="aiChatLog" aria-live="polite"
+          class="bg-slate-50 rounded-xl border border-slate-200 p-3.5 space-y-3 max-h-[340px] overflow-y-auto">
+          <div class="flex items-start gap-2.5">
+            <div class="w-7 h-7 rounded-lg bg-teal-700 text-white text-[11px] font-extrabold flex items-center justify-center shrink-0">AI</div>
+            <div class="bg-white border border-slate-200 rounded-xl rounded-tl-sm px-3.5 py-2.5 text-xs text-slate-700 leading-relaxed max-w-3xl">
+              안녕하세요! <strong>Gemini 3.8 Flash × 병원비패스</strong>입니다. 위 예시 질문을 클릭하거나 궁금한 병원·견적·실손 조건을 자유롭게 말씀해 주세요.
+              제가 직접 <strong>심평원 공식 API와 4세대 실손 결정론 엔진(7개 도구)</strong>을 호출해 환각 없는 정확한 수치로 답해드리고, 아래 대시보드 지도·차트도 함께 동기화해 드립니다.
+            </div>
+          </div>
+        </div>
+
+        <form id="aiChatForm" class="flex items-center gap-2">
+          <label for="aiChatInput" class="sr-only">AI 에이전트에게 질문 입력</label>
+          <input id="aiChatInput" type="text" autocomplete="off"
+            placeholder="예: 강남역에서 도수치료 25만원 견적 받았는데 비싼가요? 토요일 진료하는 대안 병원도 알려줘"
+            class="flex-1 min-h-[44px] rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400" />
+          <button id="aiChatSendBtn" type="submit"
+            class="min-h-[44px] px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors disabled:opacity-60 whitespace-nowrap">
+            <i data-lucide="send" class="w-4 h-4" aria-hidden="true"></i>
+            <span>AI 질문하기</span>
+          </button>
+        </form>
+      </div>
+
+      <!-- Tab Panel 2: Gemini 3.8 Flash Multimodal Receipt / Quote Photo Scanner -->
+      <div id="aiScanPanel" role="tabpanel" aria-labelledby="aiTabScanBtn" class="hidden p-4 sm:p-5 space-y-4">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+          <div class="lg:col-span-5 space-y-3">
+            <div id="receiptDropzone"
+              class="border-2 border-dashed border-teal-300 bg-teal-50/50 hover:bg-teal-50 rounded-xl p-4 text-center space-y-2 transition-colors cursor-pointer">
+              <input id="receiptFileInput" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" class="hidden" />
+              <div class="w-10 h-10 mx-auto rounded-xl bg-teal-100 text-teal-800 flex items-center justify-center">
+                <i data-lucide="camera" class="w-5 h-5" aria-hidden="true"></i>
+              </div>
+              <div class="text-xs font-extrabold text-slate-900">
+                병원 견적서 · 진료비 영수증 사진 또는 PDF 업로드
+              </div>
+              <p class="text-[11px] text-slate-600">
+                클릭하거나 파일을 끌어다 놓으세요 (JPG·PNG·WebP·PDF, 최대 10MB)
+              </p>
+              <div class="inline-flex items-center gap-1 text-[10px] font-bold text-teal-800 bg-white border border-teal-200 px-2 py-0.5 rounded-full">
+                <i data-lucide="shield-check" class="w-3 h-3" aria-hidden="true"></i>
+                <span>store=False 무저장 프라이버시 모드 (분석 즉시 폐기)</span>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-end">
+              <div class="sm:col-span-7">
+                <label for="scanLocationInput" class="block text-[11px] font-bold text-slate-700 mb-1">
+                  지역 보완 입력 <span class="font-normal text-slate-500">(문서에 주소 없을 때)</span>
+                </label>
+                <input id="scanLocationInput" type="text" placeholder="예: 성남시 분당구 (자동 인식 시 비워도 됨)"
+                  class="w-full min-h-[38px] rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900" />
+              </div>
+              <div class="sm:col-span-5">
+                <button id="scanSampleReceiptBtn" type="button"
+                  class="w-full min-h-[38px] px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold cursor-pointer inline-flex items-center justify-center gap-1.5 transition-colors disabled:opacity-60">
+                  <i data-lucide="sparkles" class="w-3.5 h-3.5 text-teal-300" aria-hidden="true"></i>
+                  <span>샘플 견적서 체험</span>
+                </button>
+              </div>
+            </div>
+
+            <div id="receiptPreviewWrap" class="hidden bg-slate-50 rounded-xl border border-slate-200 p-2.5 space-y-1.5">
+              <div class="flex items-center justify-between text-[11px]">
+                <span id="receiptPreviewName" class="font-bold text-slate-700 truncate"></span>
+                <span id="receiptScanStatus" class="font-semibold text-teal-700"></span>
+              </div>
+              <img id="receiptPreviewImg" alt="업로드된 견적서 미리보기"
+                class="hidden w-full max-h-56 object-contain rounded-lg border border-slate-200 bg-white" />
+            </div>
+          </div>
+
+          <div class="lg:col-span-7">
+            <div id="receiptScanResultBox"
+              class="bg-slate-50 rounded-xl border border-slate-200 p-4 min-h-[210px] flex flex-col justify-center">
+              <div class="text-center space-y-2 py-4">
+                <div class="text-xs font-extrabold text-slate-800">
+                  사진 1장으로 ① 항목·금액 자동 추출 → ② 심평원 바가지 역검증 → ③ 4세대 실손 최적 분할청구까지
+                </div>
+                <p class="text-[11px] text-slate-600">
+                  실제 견적서가 없다면 좌측 <strong>[샘플 견적서 체험]</strong> 버튼을 눌러 Gemini 3.8 Flash의 실시간 한국어 견적서 이미지 인식을 바로 확인해 보세요.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- LEFT COLUMN (5 cols): Search Form + Catalog Picker + Naver Map -->
+    <section class="lg:col-span-5 space-y-4" aria-label="검색 조건 및 지도">
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-base font-extrabold text-slate-900 tracking-tight">병원비 검색</h2>
+          <span id="catalogCountBadge" class="text-[11px] font-semibold text-teal-800 bg-teal-50 border border-teal-200 px-2 py-0.5 rounded-md tabular whitespace-nowrap">
+            심평원 943개 코드 연동
+          </span>
+        </div>
+
+        <!-- 4 Representative Scenarios -->
+        <div role="group" aria-label="대표 검증 시나리오" class="grid grid-cols-2 gap-1.5">
+          <button type="button" data-preset="pangyo_mri"
+            class="preset-btn text-left text-xs px-2.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-900 border border-rose-200 font-semibold transition-colors cursor-pointer min-h-[44px] flex items-center gap-1.5">
+            <i data-lucide="alert-triangle" class="w-3.5 h-3.5 shrink-0 text-rose-600" aria-hidden="true"></i>
+            <span class="leading-tight">판교 허리 MRI<br><span class="text-[10px] font-normal text-rose-700">할증 반전 (SKIP)</span></span>
+          </button>
+          <button type="button" data-preset="gangnam_dosu_split"
+            class="preset-btn text-left text-xs px-2.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-950 border border-amber-200 font-semibold transition-colors cursor-pointer min-h-[44px] flex items-center gap-1.5">
+            <i data-lucide="scissors" class="w-3.5 h-3.5 shrink-0 text-amber-700" aria-hidden="true"></i>
+            <span class="leading-tight">강남 도수 5회<br><span class="text-[10px] font-normal text-amber-800">최적 분할청구</span></span>
+          </button>
+          <button type="button" data-preset="gangnam_dosu"
+            class="preset-btn text-left text-xs px-2.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-950 border border-emerald-200 font-semibold transition-colors cursor-pointer min-h-[44px] flex items-center gap-1.5">
+            <i data-lucide="check-circle-2" class="w-3.5 h-3.5 shrink-0 text-emerald-700" aria-hidden="true"></i>
+            <span class="leading-tight">강남 도수 1회<br><span class="text-[10px] font-normal text-emerald-800">청구 유리 (+7만)</span></span>
+          </button>
+          <button type="button" data-preset="mapo_shingles"
+            class="preset-btn text-left text-xs px-2.5 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-950 border border-blue-200 font-semibold transition-colors cursor-pointer min-h-[44px] flex items-center gap-1.5">
+            <i data-lucide="shield-check" class="w-3.5 h-3.5 shrink-0 text-blue-700" aria-hidden="true"></i>
+            <span class="leading-tight">마포 대상포진<br><span class="text-[10px] font-normal text-blue-800">산정특례 제외</span></span>
+          </button>
+        </div>
+
+        <!-- Inline Error Banner (replaces browser alert) -->
+        <div id="formErrorBanner" role="alert" class="hidden rounded-xl border border-rose-300 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-900 flex items-start gap-2">
+          <i data-lucide="circle-alert" class="w-4 h-4 shrink-0 text-rose-600 mt-0.5" aria-hidden="true"></i>
+          <div id="formErrorText" class="flex-1"></div>
+        </div>
+
+        <form id="precheckForm" class="space-y-3.5" novalidate>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="locationQuery" class="block text-xs font-bold text-slate-700 mb-1">방문 지역 · 역명</label>
+              <div class="relative">
+                <i data-lucide="map-pin" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true"></i>
+                <input id="locationQuery" name="location_query" type="text" required autocomplete="off"
+                  placeholder="예: 판교역, 강남구, 부산 해운대"
+                  class="w-full min-h-[44px] rounded-xl border border-slate-300 pl-9 pr-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 bg-white focus:border-teal-600" />
+              </div>
+            </div>
+
+            <div class="relative">
+              <label for="treatmentQuery" class="block text-xs font-bold text-slate-700 mb-1">
+                비급여 항목 <span class="font-normal text-slate-500">(초성 가능: ㅎㄹ, ㄷㅅ)</span>
+              </label>
+              <div class="relative">
+                <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true"></i>
+                <input id="treatmentQuery" name="treatment_query" type="text" required autocomplete="off"
+                  role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="catalogDropdown"
+                  placeholder="예: 허리 MRI, ㄷㅅㅊㄹ, 대상포진"
+                  class="w-full min-h-[44px] rounded-xl border border-slate-300 pl-9 pr-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 bg-white focus:border-teal-600" />
+              </div>
+              <!-- Autocomplete Dropdown -->
+              <ul id="catalogDropdown" role="listbox" aria-label="비급여 항목 자동완성 목록"
+                class="hidden mt-1 max-h-64 overflow-y-auto bg-white border border-slate-300 rounded-xl shadow-md divide-y divide-slate-100"></ul>
+            </div>
+          </div>
+
+          <!-- Popular Category Quick Chips -->
+          <div class="space-y-1.5">
+            <div class="flex flex-wrap items-center gap-1" id="categoryChips" role="tablist" aria-label="비급여 카테고리 빠른 선택"></div>
+            <div class="flex flex-wrap gap-1.5" id="quickItemChips"></div>
+          </div>
+
+          <div class="border-t border-slate-200 pt-3 space-y-2">
+            <label for="includeInsurance" class="flex min-h-[36px] items-center gap-2.5 text-sm text-slate-700 cursor-pointer">
+              <input id="includeInsurance" type="checkbox" class="h-4 w-4 rounded border-slate-300 text-teal-700" aria-controls="insuranceFields" />
+              <span>실손보험도 계산</span>
+            </label>
+          </div>
+
+          <fieldset id="insuranceFields" class="space-y-3" hidden disabled>
+            <legend class="sr-only">실손보험 조건</legend>
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label for="silsonGen" class="block text-xs font-bold text-slate-700 mb-1">실손 세대</label>
+                <select id="silsonGen" class="w-full min-h-[42px] rounded-xl border border-slate-300 px-2.5 py-2 text-sm bg-white text-slate-900 cursor-pointer">
+                  <option value="">선택해 주세요</option>
+                  <option value="4">4세대</option>
+                  <option value="3">3세대</option>
+                  <option value="2">2세대</option>
+                  <option value="1">1세대</option>
+                </select>
+              </div>
+              <div>
+                <label for="sessionCount" class="block text-xs font-bold text-slate-700 mb-1">예정 횟수</label>
+                <input id="sessionCount" type="number" value="1" min="1" max="50" step="1"
+                  class="w-full min-h-[42px] rounded-xl border border-slate-300 px-2.5 py-2 text-sm tabular text-slate-900 bg-white" />
+              </div>
+            </div>
+            <div id="gen4InsuranceFields" class="space-y-2" hidden>
+              <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label for="monthlyPrem" class="block text-xs font-bold text-slate-700 mb-1">월 비급여 특약료(원)</label>
+                  <input id="monthlyPrem" type="number" min="0" max="2000000" step="1" inputmode="numeric"
+                    class="w-full min-h-[42px] rounded-xl border border-slate-300 px-2.5 py-2 text-sm tabular text-slate-900 bg-white" />
+                </div>
+                <div>
+                  <label for="ytdPayout" class="block text-xs font-bold text-slate-700 mb-1">직전 1년 비급여 수령액(원)</label>
+                  <input id="ytdPayout" type="number" min="0" max="100000000" step="1" inputmode="numeric"
+                    class="w-full min-h-[42px] rounded-xl border border-slate-300 px-2.5 py-2 text-sm tabular text-slate-900 bg-white" />
+                </div>
+              </div>
+              <label for="isExempt" class="flex items-center gap-2.5 text-xs text-slate-700 select-none cursor-pointer min-h-[36px]">
+                <input id="isExempt" type="checkbox" class="w-4 h-4 rounded border-slate-300 text-teal-700 cursor-pointer" />
+                <span>산정특례 대상 질환 또는 장기요양 1·2등급 관련 의료비</span>
+              </label>
+            </div>
+            <p id="insuranceHint" class="text-xs text-slate-600" role="status"></p>
+            <button id="calculateInsuranceBtn" type="button" hidden
+              class="min-h-[40px] rounded-lg border border-teal-200 px-3 text-sm font-semibold text-teal-800 hover:bg-teal-50">
+              선택한 병원의 실손 계산
+            </button>
+          </fieldset>
+
+          <button id="submitBtn" type="submit"
+            class="w-full min-h-[46px] py-2.5 px-4 rounded-xl bg-teal-700 hover:bg-teal-800 active:bg-teal-900 text-white font-bold text-sm transition-colors cursor-pointer flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-wait">
+            <i data-lucide="radar" class="w-4 h-4" aria-hidden="true"></i>
+            <span id="submitBtnLabel">병원비 검색</span>
+          </button>
+        </form>
+      </div>
+
+      <section id="savedHospitalsCard" aria-labelledby="savedHospitalsTitle"
+        class="bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
+        <div>
+          <h2 id="savedHospitalsTitle" tabindex="-1" class="text-base font-extrabold text-slate-900 tracking-tight">관심 병원</h2>
+          <p class="mt-1 text-xs text-slate-600">저장한 병원과 견적은 이 브라우저에서 다시 볼 수 있습니다.</p>
+        </div>
+        <p id="savedHospitalsStatus" class="text-xs text-slate-700 empty:hidden" role="status"></p>
+        <div id="savedHospitalsList" class="space-y-2"></div>
+      </section>
+
+      <!-- Naver Dynamic Map Card -->
+      <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+        <div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <i data-lucide="map" class="w-4 h-4 text-teal-700" aria-hidden="true"></i>
+            <h3 class="text-xs font-extrabold text-slate-900">네이버 지도 · 병원 위치 및 가격 핀</h3>
+          </div>
+          <span id="mapMeta" class="text-[11px] font-medium text-slate-600 tabular">조회 대기 중</span>
+        </div>
+        <div id="naverMap" class="w-full h-80 bg-slate-100" aria-label="추천 병원 위치 지도"></div>
+        <div class="px-4 py-2 bg-slate-50 border-t border-slate-200 flex items-center justify-between text-[11px] text-slate-600">
+          <span>병원 카드나 지도 핀을 눌러 위치를 확인할 수 있습니다.</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT COLUMN (7 cols): Live Verification Workspace -->
+    <section class="lg:col-span-7 space-y-4" aria-label="교차검증 결과" aria-live="polite">
+      <!-- Skeleton Loading State -->
+      <div id="loadingBox" class="hidden space-y-4" aria-label="데이터 조회 중">
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-3">
+          <div class="flex items-center gap-2 text-sm font-bold text-teal-800">
+            <div class="w-4 h-4 border-2 border-teal-700 border-t-transparent rounded-full animate-spin" aria-hidden="true"></div>
+            <span>병원비와 진료 정보를 조회 중입니다.</span>
+          </div>
+          <div class="grid grid-cols-3 gap-3">
+            <div class="h-16 rounded-xl skeleton"></div>
+            <div class="h-16 rounded-xl skeleton"></div>
+            <div class="h-16 rounded-xl skeleton"></div>
+          </div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-3">
+          <div class="h-5 w-48 rounded skeleton"></div>
+          <div class="h-32 rounded-xl skeleton"></div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-3">
+          <div class="h-24 rounded-xl skeleton"></div>
+          <div class="h-24 rounded-xl skeleton"></div>
+        </div>
+      </div>
+
+      <!-- Result Container -->
+      <div id="resultContainer" class="hidden space-y-4">
+        <!-- Capturable Summary Area for PNG Export -->
+        <div id="shareCaptureArea" class="space-y-4 bg-[#f6f8fa] rounded-2xl">
+          <!-- 1. Benchmark KPI Header + Price Comparison Chart -->
+          <div id="summaryCard" class="bg-white rounded-2xl border border-slate-200 p-5 space-y-4"></div>
+
+          <!-- 2. Interactive Silson Decision Card + What-If Sliders + Chart.js Tier Cliff -->
+          <div id="silsonCard" class="rounded-2xl border p-5 space-y-4"></div>
+        </div>
+
+        <!-- 3. Verified Hospitals List with Sort/Filter & Compare Selection -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-3.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <i data-lucide="hospital" class="w-4 h-4 text-teal-700" aria-hidden="true"></i>
+              <h3 class="text-sm font-extrabold text-slate-900">ykiho 교차검증 추천 병원</h3>
+              <span id="visibleHospitalCount" class="text-xs font-semibold text-slate-600 tabular"></span>
+            </div>
+            <span id="auditBadge" class="text-[11px] font-mono text-slate-500"></span>
+          </div>
+
+          <!-- Sort & Filter Controls -->
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100">
+            <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="정렬 기준">
+              <button type="button" data-sort="score" class="sort-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer transition-colors">추천순</button>
+              <button type="button" data-sort="price" class="sort-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer transition-colors">최저가순</button>
+              <button type="button" data-sort="distance" class="sort-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer transition-colors">가까운순</button>
+              <button type="button" data-sort="grade1" class="sort-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer transition-colors">1등급순</button>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 text-xs text-slate-700">
+              <label for="filterSaturday" class="inline-flex items-center gap-1 cursor-pointer select-none">
+                <input id="filterSaturday" type="checkbox" class="rounded border-slate-300 text-teal-700 cursor-pointer" />
+                <span>토요일 진료</span>
+              </label>
+              <label for="filterNight" class="inline-flex items-center gap-1 cursor-pointer select-none">
+                <input id="filterNight" type="checkbox" class="rounded border-slate-300 text-teal-700 cursor-pointer" />
+                <span>야간·응급</span>
+              </label>
+              <label for="filterEquip" class="inline-flex items-center gap-1 cursor-pointer select-none">
+                <input id="filterEquip" type="checkbox" class="rounded border-slate-300 text-teal-700 cursor-pointer" />
+                <span>필수장비 보유</span>
+              </label>
+              <label for="filterParking" class="inline-flex items-center gap-1 cursor-pointer select-none">
+                <input id="filterParking" type="checkbox" class="rounded border-slate-300 text-teal-700 cursor-pointer" />
+                <span>주차 가능</span>
+              </label>
+              <label for="filterCivilian" class="inline-flex items-center gap-1 cursor-pointer select-none">
+                <input id="filterCivilian" type="checkbox" class="rounded border-slate-300 text-teal-700 cursor-pointer" />
+                <span>민간병원만</span>
+              </label>
+            </div>
+          </div>
+
+          <div id="hospitalList" class="space-y-3"></div>
+        </div>
+
+        <!-- 4. Multi-Item Bundle Claim Optimizer (MRI + 도수 + 충격파 등 복합 묶음 최적화) -->
+        <section id="bundleWorkbenchCard" aria-label="복합 묶음 진료 최적 분할청구 계산기"
+          class="bg-white rounded-2xl border border-slate-200 p-5 space-y-4 scroll-mt-20">
+          <div class="flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <div class="flex items-center gap-2">
+                <i data-lucide="package-check" class="w-4 h-4 text-teal-700" aria-hidden="true"></i>
+                <h3 class="text-sm sm:text-base font-extrabold text-slate-900">복합 묶음 진료 패키지 최적 분할청구 계산기</h3>
+              </div>
+              <p class="text-xs text-slate-600 mt-0.5">
+                병원에서 MRI·도수치료·충격파를 함께 권유받았을 때, 4세대 할증 절벽을 피해 <strong>순이익이 최대가 되는 정확한 청구·자비 조합</strong>을 계산합니다.
+              </p>
+            </div>
+            <span class="text-[11px] font-semibold text-teal-800 bg-teal-50 border border-teal-200 px-2 py-0.5 rounded-md whitespace-nowrap">
+              Decimal 정확 DP 최적화
+            </span>
+          </div>
+
+          <!-- Bundle Presets -->
+          <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="대표 묶음 패키지 예시">
+            <button type="button" data-bundle-preset="spine_pkg"
+              class="bundle-preset-btn px-2.5 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-950 border border-amber-200 text-xs font-semibold cursor-pointer transition-colors">
+              허리 디스크 패키지 (MRI+도수3+충격파2)
+            </button>
+            <button type="button" data-bundle-preset="knee_pkg"
+              class="bundle-preset-btn px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 text-xs font-semibold cursor-pointer transition-colors">
+              무릎 재활 패키지 (MRI+도수5+주사2)
+            </button>
+            <button type="button" id="addBundleItemBtn"
+              class="ml-auto inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-teal-300 bg-teal-50 hover:bg-teal-100 text-teal-900 text-xs font-bold cursor-pointer transition-colors">
+              <i data-lucide="plus" class="w-3.5 h-3.5" aria-hidden="true"></i>
+              <span>항목 추가</span>
+            </button>
+          </div>
+
+          <!-- Bundle Silson Condition Row -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 bg-slate-50 p-3 rounded-xl border border-slate-200">
+            <div>
+              <label for="bundleGen" class="block text-[11px] font-bold text-slate-700 mb-1">실손 세대</label>
+              <select id="bundleGen" class="w-full min-h-[38px] rounded-lg border border-slate-300 px-2 py-1 text-xs bg-white text-slate-900">
+                <option value="4" selected>4세대</option>
+                <option value="3">3세대</option>
+                <option value="2">2세대</option>
+                <option value="1">1세대</option>
+              </select>
+            </div>
+            <div>
+              <label for="bundlePrem" class="block text-[11px] font-bold text-slate-700 mb-1">월 비급여료(원)</label>
+              <input id="bundlePrem" type="number" value="30000" min="0" step="1000"
+                class="w-full min-h-[38px] rounded-lg border border-slate-300 px-2 py-1 text-xs tabular bg-white text-slate-900" />
+            </div>
+            <div>
+              <label for="bundleYtd" class="block text-[11px] font-bold text-slate-700 mb-1">올해 누적(원)</label>
+              <input id="bundleYtd" type="number" value="550000" min="0" step="10000"
+                class="w-full min-h-[38px] rounded-lg border border-slate-300 px-2 py-1 text-xs tabular bg-white text-slate-900" />
+            </div>
+            <div class="flex items-end">
+              <label for="bundleExempt" class="flex items-center gap-1.5 text-[11px] font-semibold text-slate-700 cursor-pointer min-h-[38px] select-none">
+                <input id="bundleExempt" type="checkbox" class="w-4 h-4 rounded border-slate-300 text-teal-700 cursor-pointer" />
+                <span>산정특례 제외</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Editable Bundle Items List -->
+          <div id="bundleItemsList" class="space-y-2"></div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span id="bundleTotalSummary" class="text-xs font-semibold text-slate-600 tabular"></span>
+            <button type="button" id="runBundleBtn"
+              class="min-h-[42px] px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold cursor-pointer inline-flex items-center gap-1.5 transition-colors">
+              <i data-lucide="calculator" class="w-4 h-4 text-teal-400" aria-hidden="true"></i>
+              <span>최적 청구·자비 조합 계산</span>
+            </button>
+          </div>
+
+          <!-- Bundle Optimization Result Output -->
+          <div id="bundleResultBox" class="hidden space-y-3 pt-2 border-t border-slate-200"></div>
+        </section>
+
+        <!-- 5. Hospital Quote Fairness Auditor (견적서 적정가/바가지 역검증기) -->
+        <section id="quoteAuditCard" aria-label="병원 견적서 적정가 역검증기"
+          class="bg-white rounded-2xl border border-slate-200 p-5 space-y-4 scroll-mt-20">
+          <div class="flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <div class="flex items-center gap-2">
+                <i data-lucide="receipt" class="w-4 h-4 text-rose-700" aria-hidden="true"></i>
+                <h3 class="text-sm sm:text-base font-extrabold text-slate-900">병원 견적서 적정가 · 시세 역검증기</h3>
+              </div>
+              <p class="text-xs text-slate-600 mt-0.5">
+                병원에서 안내받은 비급여 견적 금액을 입력하면 동일 지역 심평원 공시 시세와 백분위를 대조해 <strong>적정 여부와 인근 대안 병원 3곳</strong>을 즉시 찾아드립니다.
+              </p>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button id="jumpToReceiptScanBtn" type="button"
+                class="text-[11px] font-bold text-teal-900 bg-teal-50 hover:bg-teal-100 border border-teal-300 px-2.5 py-1 rounded-lg cursor-pointer inline-flex items-center gap-1 transition-colors whitespace-nowrap">
+                <i data-lucide="camera" class="w-3.5 h-3.5 text-teal-700" aria-hidden="true"></i>
+                <span>사진·PDF로 자동 입력</span>
+              </button>
+              <span class="text-[11px] font-semibold text-rose-800 bg-rose-50 border border-rose-200 px-2 py-0.5 rounded-md whitespace-nowrap">
+                심평원 실가격 분포 역검증
+              </span>
+            </div>
+          </div>
+
+          <!-- Quote Presets -->
+          <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="대표 견적 진단 예시">
+            <button type="button" data-quote-preset="bundang_mri_65"
+              class="quote-preset-btn px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-900 border border-rose-200 text-xs font-semibold cursor-pointer transition-colors">
+              분당 허리 MRI 65만 원 견적
+            </button>
+            <button type="button" data-quote-preset="gangnam_dosu_25"
+              class="quote-preset-btn px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 text-xs font-semibold cursor-pointer transition-colors">
+              강남 도수치료 25만 원 견적
+            </button>
+            <button type="button" data-quote-preset="mapo_shingles_24"
+              class="quote-preset-btn px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200 text-xs font-semibold cursor-pointer transition-colors">
+              마포 대상포진 24만 원 견적 (적정)
+            </button>
+          </div>
+
+          <form id="quoteAuditForm" class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+            <div class="sm:col-span-3">
+              <label for="quoteLoc" class="block text-[11px] font-bold text-slate-700 mb-1">방문 지역</label>
+              <input id="quoteLoc" type="text" value="성남시 분당구" required
+                class="w-full min-h-[40px] rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900" />
+            </div>
+            <div class="sm:col-span-3">
+              <label for="quoteItem" class="block text-[11px] font-bold text-slate-700 mb-1">비급여 항목</label>
+              <input id="quoteItem" type="text" value="허리 MRI" required
+                class="w-full min-h-[40px] rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900" />
+            </div>
+            <div class="sm:col-span-3">
+              <label for="quotePrice" class="block text-[11px] font-bold text-slate-700 mb-1">받은 견적 금액(원)</label>
+              <input id="quotePrice" type="number" value="650000" min="1000" step="10000" required
+                class="w-full min-h-[40px] rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs tabular text-slate-900" />
+            </div>
+            <div class="sm:col-span-3">
+              <button id="runQuoteAuditBtn" type="submit"
+                class="w-full min-h-[40px] px-3 py-2 rounded-lg bg-rose-700 hover:bg-rose-800 text-white text-xs font-bold cursor-pointer inline-flex items-center justify-center gap-1.5 transition-colors disabled:opacity-60">
+                <i data-lucide="search-check" class="w-4 h-4" aria-hidden="true"></i>
+                <span>적정가 진단</span>
+              </button>
+            </div>
+          </form>
+
+          <div id="quoteAuditResultBox" class="hidden space-y-3 pt-2 border-t border-slate-200"></div>
+        </section>
+
+        <!-- 6. Interactive Pre-visit & Claim Checklist -->
+        <div id="checklistCard" class="bg-white rounded-2xl border border-slate-200 p-5 space-y-3"></div>
+
+        <!-- 5. Judge Verification Trace (Collapsible MCP/Audit Inspector) -->
+        <details id="traceDrawer" class="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+          <summary class="px-5 py-3.5 text-xs font-bold text-slate-700 cursor-pointer hover:bg-slate-50 flex items-center justify-between select-none">
+            <span class="inline-flex items-center gap-2">
+              <i data-lucide="terminal" class="w-4 h-4 text-teal-700" aria-hidden="true"></i>
+              <span>검증 근거 · 심평원 API 출처 및 결정론 JSON 트레이스 (심사·개발자용)</span>
+            </span>
+            <span class="text-[11px] font-mono text-slate-500">펼쳐서 확인</span>
+          </summary>
+          <div class="px-5 pb-4 pt-2 border-t border-slate-100 space-y-2">
+            <div class="flex items-center justify-between">
+              <span id="traceMeta" class="text-[11px] text-slate-600"></span>
+              <button id="copyJsonBtn" type="button"
+                class="text-xs font-semibold text-teal-800 bg-teal-50 hover:bg-teal-100 border border-teal-200 px-2.5 py-1 rounded-lg cursor-pointer">
+                JSON 복사
+              </button>
+            </div>
+            <pre id="traceJson" class="bg-slate-900 text-slate-100 text-[11px] leading-relaxed p-3.5 rounded-xl overflow-x-auto max-h-72 font-mono"></pre>
+          </div>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <!-- Floating Hospital Comparison Bar (visible when >= 2 hospitals selected) -->
+  <div id="compareBar" class="hidden fixed bottom-4 left-1/2 -translate-x-1/2 z-40 bg-slate-900 text-white px-4 py-2.5 rounded-2xl shadow-xl flex items-center gap-3 border border-slate-700 max-w-[95vw]">
+    <div class="flex items-center gap-2 text-xs font-semibold">
+      <i data-lucide="columns-3" class="w-4 h-4 text-teal-400" aria-hidden="true"></i>
+      <span id="compareBarText">2개 병원 선택됨</span>
+    </div>
+    <button id="openCompareModalBtn" type="button"
+      class="px-3 py-1.5 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 font-bold text-xs cursor-pointer transition-colors whitespace-nowrap">
+      나란히 비교하기
+    </button>
+    <button id="clearCompareBtn" type="button" aria-label="비교 선택 초기화"
+      class="p-1.5 rounded-lg hover:bg-slate-800 text-slate-300 cursor-pointer">
+      <i data-lucide="x" class="w-4 h-4" aria-hidden="true"></i>
+    </button>
+  </div>
+
+  <!-- Side-by-Side Comparison Modal -->
+  <div id="compareModal" role="dialog" aria-modal="true" aria-labelledby="compareModalTitle"
+    class="hidden fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 max-w-4xl w-full max-h-[88vh] flex flex-col overflow-hidden shadow-2xl">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <i data-lucide="scale" class="w-5 h-5 text-teal-700" aria-hidden="true"></i>
+          <h2 id="compareModalTitle" class="text-base font-extrabold text-slate-900">선택 병원 나란히 정밀 비교</h2>
+        </div>
+        <button id="closeCompareModalBtn" type="button" aria-label="비교 창 닫기"
+          class="min-w-[40px] min-h-[40px] rounded-xl hover:bg-slate-100 flex items-center justify-center text-slate-600 cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5" aria-hidden="true"></i>
+        </button>
+      </div>
+      <div id="compareModalBody" class="p-5 overflow-auto"></div>
+    </div>
+  </div>
+
+  <footer class="border-t border-slate-200 bg-white mt-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+      <span>팀 타야야야잇 · 병원비패스 (MediPass) — Google Gemini 3.8 Flash · 심평원 공공 Open API 4종 · 네이버 클라우드 Maps · 금융위 4세대 실손 기준</span>
+      <span>의학적 진단·처방 비제공 · 개인정보 무저장(Stateless)</span>
+    </div>
+  </footer>
+
+  <script type="module" src="/demo.js"></script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+{
+  "name": "medipass-web",
+  "version": "2.1.0",
+  "private": true,
+  "type": "module",
+  "description": "병원비패스 (MediPass) 2.1.0 외부 웹 화면 — Be My Agent 2.1.0 운영 엔드포인트 직접 연동",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "test": "node --test tests/run.test.mjs",
+    "dev:local": "node dev_server.mjs"
+  }
+}

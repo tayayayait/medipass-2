@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <title>2026 비 마이 에이전트 공모전 기획(제안)서 | 병원비패스 2.1.0</title>
+  <link rel="stylesheet" href="submission.css">
+  <style>
+    @page { margin: 8.5mm 13.5mm 8mm; }
+    header { padding-bottom: 4.5pt; margin-bottom: 5.5pt; }
+    h1 { font-size: 16.5pt; }
+    header .summary { margin-top: 3pt; font-size: 9.1pt; }
+    table.form { break-inside: auto; }
+    table.form tr { break-inside: avoid; }
+    .form th { width: 21%; font-size: 9.1pt; padding: 3.4pt 5.5pt; }
+    .form td { font-size: 8.65pt; line-height: 1.34; padding: 3.4pt 5.5pt; }
+    .form td .scenario + .scenario { margin-top: 3.5pt; padding-top: 3.5pt; }
+    .compact p + p { margin-top: 2.2pt; }
+    .note { font-size: 8.3pt; margin-top: 4pt; }
+    footer { margin-top: 4pt; padding-top: 3pt; font-size: 8.2pt; }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>2026 비 마이 에이전트 공모전 기획(제안)서</h1>
+    <p class="summary">전국 17개 시도 236개 시군구 8,273개 병원 레코드 · 943코드 기준가 · 실손24·국가인증 · 1~4세대 분할청구까지 한 질문으로 검증합니다.</p>
+  </header>
+  <table class="form" aria-label="공모전 공식 기획 제안서 항목">
+    <tbody>
+      <tr><th scope="row">팀 이름</th><td><strong>타야야야잇</strong></td></tr>
+      <tr><th scope="row">작품명</th><td><strong>병원비패스 (MediPass)</strong> · Agent 2.1.0 (전국판)</td></tr>
+      <tr>
+        <th scope="row">1. 해결하려는 문제와 이용 대상</th>
+        <td>비급여 진료(MRI·도수치료·체외충격파·수면내시경·예방접종)는 같은 지역에서도 가격 격차가 수십만 원에 달하며, 가격 외에 전문의·장비·평가등급·국가인증·실손24 전산청구 가능 여부를 확인하기 어렵습니다. 또한 4세대 실손 가입자는 100·150·300만 원 할증 경계와 1등급(-5%) 할인 상실을 계산하지 않고 청구했다가 오히려 순손실을 겪습니다. 비급여 진료를 앞둔 환자·보호자와 1~4세대 실손 가입자가 핵심 이용 대상입니다.</td>
+      </tr>
+      <tr>
+        <th scope="row">2. 구현 목적</th>
+        <td>자연어 한 줄(및 <code>session_id</code> 멀티턴 연속 대화)로 ① 전국 943개 공식 비급여 기준가(16개 시도 통계)와 전국 17개 시도 236개 시군구 8,273개 병원 레코드(10대 생활권 심층 품질·진료시간·접근성 + 전국 전 시군구 공시가·실손24·급성기 국가인증·위치)를 비교하고(군병원 등 특수기관 자동 분리), ② 받은 견적의 적정성 5등급 역검증과 대안 병원을 제시하며, ③ 가입시기별 1~4세대 실손 단건·다회차·묶음 분할청구 순손익과 15초 전화 확인 대본·맞춤형 서류까지 한 번에 제공합니다.</td>
+      </tr>
+      <tr>
+        <th scope="row">3. 기능과 구성</th>
+        <td class="compact">
+          <p><strong>주요 기능</strong> · ① 전국 943개 비급여 16개 시도·종별 기준가(KB-1), ② 전국 17개 시도 236개 시군구 8,273개 병원 레코드(10대 권역 심층 95병원 + 전국 10대 비급여 8,178건, 실손24 59,329기관 중 4,320건 매칭 · 급성기 국가인증 405기관 중 1,991건 매칭)(KB-2), ③ 견적 적정가 5등급 역검증("바가지 진단기"), ④ 가입시기별 1~4세대 실손·1등급 할인상실·다회차/묶음 분할청구·15초 전화대본·실손24 분기 서류(KB-3), ⑤ 앞단 2초 보안 가드레일(PII·의료진단 차단) 및 세션 컨텍스트(<code>session_id</code>) 멀티턴 연속 대화.</p>
+          <p><strong>사용한 에이전트 · MCP</strong> · Be My Agent Builder 배포 <strong>Zero-Egress 12노드 네이티브 플로우</strong>. 런타임 외부 전송 0바이트로 개인정보 유출을 원천 차단하며, 앞단 가드레일이 비식별 텍스트만 검증해 통과시킵니다. (<code>채팅 입력 → 가드레일 → 유형 변환/파서 → 에이전트(+ Knowledge · 계산기 · 스킬/하네스 · 세션 컨텍스트) → 채팅 출력</code>)</p>
+          <p><strong>사용한 모델 · 도구</strong> · 오케스트레이션 <code>claude-sonnet-5-5</code>, 입력 보안 가드레일 <code>claude-haiku-5-5</code>(PII·주입 6대 차단), 빌더 <code>Knowledge</code>(<code>MediPass 공식 공시 DB v3 전국판</code>, <code>sys-qwen3-embed-8b</code>, 20파일·131만 자, <code>chunks</code> 10건), 내장 <code>계산기</code>(<code>evaluate_expression</code>), <code>에이전트 스킬/하네스</code>, <code>세션 컨텍스트</code>, <code>현재 날짜</code>.</p>
+        </td>
+      </tr>
+      <tr>
+        <th scope="row">4. 사용법</th>
+        <td class="compact">
+          <p>운영 엔드포인트 <a href="https://medipass-9579a2.agent.be-myagent.ai/agent/v1/run">병원비패스 2.1.0 실행 주소</a>(<code>운영 중</code>)를 <code>POST</code>로 호출하고 심사용 인증값을 <code>x-api-key</code> 헤더에 입력합니다. <code>session_id</code>를 함께 전달하면 직전 병원·조건을 기억해 멀티턴 보완 계산을 이어갈 수 있습니다.</p>
+          <p>복사해 바로 실행할 수 있는 PowerShell 단일/멀티턴 예시와 5대 검증 시나리오 기대값은 증빙자료에 수록했습니다.</p>
+        </td>
+      </tr>
+      <tr>
+        <th scope="row">5. 테스트 시나리오</th>
+        <td>
+          <div class="scenario">
+            <p><strong>1. 판교 허리 MRI 품질·실손24·국가인증 비교 &amp; 4세대 할증 반전</strong></p>
+            <p><strong>입력</strong> · 판교역 근처 허리 MRI 공시 가격이 낮은 일반 병원 3곳 비교 + 가상 4세대 실손(통원 45만 원, 월 특약료 3만 원, 직전 1년 수령액 85만 원, 산정특례 미적용) 손익 계산.</p>
+            <p><strong>기대 결과</strong> · 일반 1위 <strong>바른세상병원</strong>(45만 원, 전문의 20명, 1등급 3개, <strong>실손24 참여</strong>, <strong>4주기 급성기 국가인증</strong>), 2위 분당척병원(45만 원), 국군수도병원 일반 순위 분리 / 예상 수령액 <strong>315,000원</strong>, 추가 특약료 <strong>360,000원</strong>, 순손익 <strong>-45,000원</strong>(자비 유리 + 15초 전화 대본).</p>
+          </div>
+          <div class="scenario">
+            <p><strong>2. 전국 전 지역(구미·광주) 병원 추천 · 견적 역검증 &amp; 가입시기별 3세대 판별</strong></p>
+            <p><strong>입력</strong> · ① 구미 MRI 병원 추천 및 65만 원 견적 적정성 ② 광주 동구 허리 MRI + 2019년 가입 실손(통원 40만 원) 할증 여부.</p>
+            <p><strong>기대 결과</strong> · ① <strong>구미현대병원·바른유병원</strong>(40만 원, 경북 평균 512,252원 대비 -21.9%, 실손24·국가인증·위치) 및 65만 원 <strong>+26.9% 고가 주의</strong>(최대 25만 원 절감) ② 광주 <strong>동명병원·전남대병원</strong>(전남·광주 평균 498,841원) + 2019년=<strong>3세대(할증 0원, 수령 28만 원 청구 유리)</strong>.</p>
+          </div>
+          <div class="scenario">
+            <p><strong>3. 다회차 분할청구 최적화 · 1등급(-5%) 할인상실 · PII 가드레일 차단</strong></p>
+            <p><strong>입력</strong> · ① 강남 도수치료 10만 원×10회(4세대 월 3만, 누적 60만) 분할청구 ② 1등급(누적 0원) 4만 원 소액 청구 ③ 주민번호 포함 수술 질문.</p>
+            <p><strong>기대 결과</strong> · ① 10회 전액(+34만) 대비 <strong>5회 선별청구(+35만, +1만 절약)</strong> ② 수령 1만 &lt; 할인상실 1.5만 → <strong>-5,000원</strong> ③ <strong>가드레일 2.3~5.3초 즉시 차단</strong>.</p>
+          </div>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+  <p class="note">공시가는 표기된 수집일 기준이며, 실손 계산은 가상 사례 시뮬레이션입니다. 의학적 진단·처방 및 확정 보험금 지급 보장을 제공하지 않습니다.</p>
+  <footer><span>타야야야잇 · 병원비패스 2.1.0</span><span>기획(제안)서</span></footer>
+</main>
+</body>
+</html>

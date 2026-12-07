@@ -1,0 +1,74 @@
+{
+  "generated_at_utc": "2026-12-06T09:02:45.827653+00:00",
+  "mode": "cache-only",
+  "kb1": {
+    "files": [
+      "KB1_00_고빈도25대_시도별기준가.md",
+      "KB1_01_영상_근골격_내시경_검사_기준가.md",
+      "KB1_02_예방접종_치과_안과_입원기타_기준가.md"
+    ],
+    "total_codes": 943,
+    "curated_codes": 25,
+    "synced_date": "2026-11-28"
+  },
+  "kb2": {
+    "files": [
+      "KB2_심층_01_경기성남분당_용인수지.md",
+      "KB2_심층_02_서울강남_송파.md",
+      "KB2_심층_03_서울마포_영등포_종로.md",
+      "KB2_심층_04_부산해운대_광역시.md"
+    ],
+    "combo_count": 10,
+    "total_hospitals": 95
+  },
+  "kb2_nationwide": {
+    "files": [
+      "KB2_전국_01_서울.md",
+      "KB2_전국_02_경기.md",
+      "KB2_전국_03_인천_강원.md",
+      "KB2_전국_04_부산_울산.md",
+      "KB2_전국_05_대구_경북.md",
+      "KB2_전국_06_경남.md",
+      "KB2_전국_07_대전_세종.md",
+      "KB2_전국_08_충북_충남.md",
+      "KB2_전국_09_전북.md",
+      "KB2_전국_10_전남광주_제주.md"
+    ],
+    "file_count": 10,
+    "sido_count": 16,
+    "district_count": 236,
+    "total_hospitals": 8178,
+    "silson24_matched": 4257,
+    "koiha_matched": 1965
+  },
+  "kb3": {
+    "files": [
+      "KB3_01_실손_1to4세대_할증규칙_및_분할청구.md",
+      "KB3_02_견적적정가_판정기준_및_전화대본.md",
+      "KB3_03_판정별_실손24_필수서류_세테크가이드.md"
+    ],
+    "generated_date": "2026-12-06"
+  },
+  "enrichment_sources": {
+    "silson24": {
+      "status": "LOADED_SNAPSHOT",
+      "count": 59329
+    },
+    "koiha": {
+      "status": "LOADED_SNAPSHOT",
+      "count": 405
+    }
+  },
+  "validation": {
+    "passed": true,
+    "file_count": 20,
+    "total_chars": 1308567,
+    "total_bytes": 2199578,
+    "kb1_code_count": 943,
+    "kb2_file_count": 14,
+    "kb2_hospital_count": 8273,
+    "kb3_file_count": 3,
+    "errors": [],
+    "warnings": []
+  }
+}

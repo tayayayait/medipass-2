@@ -1,0 +1,42 @@
+<evaluation>
+  <qa_pair>
+    <question>4세대 실손의료보험 가입자(월 비급여 보험료 30,000원, 직전 1년 비급여 수령 누적액 850,000원, 특례 해당 없음)가 통원으로 450,000원짜리 허리 MRI를 받을 때, medipass_simulate_silson_claim 도구가 반환하는 decision 코드와 net_benefit_krw(원)는 무엇인가?</question>
+    <answer>SKIP_CLAIM, -45000</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>동일 조건에서 산정특례(is_exempt_special_case=true)가 적용되면 medipass_simulate_silson_claim 도구의 decision 코드와 next_year_extra_premium_krw는 무엇인가?</question>
+    <answer>EXEMPT_CLAIM, 0</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>4세대 실손 가입자가 직전 1년 비급여 수령액 0원(1등급, -5% 할인)이고 월 비급여 보험료가 25,000원일 때, 통원으로 40,000원 비급여 진료를 청구하면 decision 코드와 net_benefit_krw는 무엇인가?</question>
+    <answer>SKIP_CLAIM, -5000</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>medipass_resolve_location 도구로 '판교역'을 조회했을 때 반환되는 심평원 6자리 sido_cd와 sggu_cd는 무엇인가?</question>
+    <answer>310000, 310403</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>medipass_resolve_location 도구로 '강남역'을 조회했을 때 반환되는 심평원 6자리 sido_cd와 sggu_cd는 무엇인가?</question>
+    <answer>110000, 110001</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>catalog://nonpayment-items 리소스에서 '허리 MRI (척추-요천추 일반)'의 공식 npay_cd는 무엇인가?</question>
+    <answer>HE1110000</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>catalog://nonpayment-items 리소스에서 '도수치료'의 공식 npay_cd는 무엇인가?</question>
+    <answer>MX1220000</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>catalog://nonpayment-items 리소스에서 '대상포진 예방접종 (싱그릭스주)'의 공식 npay_cd는 무엇인가?</question>
+    <answer>3Z5200303</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>policy://silson-tier-rules 리소스 기준으로 4세대 실손 비급여 4등급(+200% 할증)이 시작되는 최소 누적 수령액(원)은 얼마인가?</question>
+    <answer>1500000</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>2세대 실손의료보험 가입자가 통원으로 300,000원 비급여 진료를 받고 누적 수령액이 1,200,000원일 때, medipass_simulate_silson_claim 도구의 decision 코드와 next_year_extra_premium_krw는 무엇인가?</question>
+    <answer>CLAIM_RECOMMENDED, 0</answer>
+  </qa_pair>
+</evaluation>

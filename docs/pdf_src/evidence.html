@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <title>기타 증빙 · 설명 자료 | 병원비패스 1.0.1</title>
+  <link rel="stylesheet" href="submission.css">
+</head>
+<body>
+<main>
+  <section>
+    <header>
+      <p class="meta">2026 비 마이 에이전트 공모전 · 타야야야잇</p>
+      <h1>기타 증빙 · 설명 자료</h1>
+      <p class="summary">병원비패스 (MediPass) · 배포 릴리즈 1.0.1</p>
+    </header>
+
+    <h2>1. 사용 자료와 이용 조건</h2>
+    <p>건강보험심사평가원 비급여진료비정보조회서비스에서 공시된 병원명, 의료기관 종류, 비급여 가격 또는 가격 범위를 추려 빌더에 등록했습니다. 항목별 수집일을 답변에 표시합니다.</p>
+    <table class="table-compact" aria-label="공시 자료 범위와 수집일" style="margin-top:6pt;">
+      <colgroup><col style="width:24%"><col style="width:27%"><col style="width:18%"><col style="width:13%"><col style="width:18%"></colgroup>
+      <thead><tr><th scope="col">지역</th><th scope="col">비급여 항목</th><th scope="col">공시 코드</th><th scope="col">건수</th><th scope="col">수집일</th></tr></thead>
+      <tbody>
+        <tr><td>성남시 분당구</td><td>허리 MRI</td><td>HE1110000</td><td>9건</td><td>2026.12.03</td></tr>
+        <tr><td>서울 강남구</td><td>도수치료</td><td>MX1220000</td><td>24건</td><td>2026.12.01</td></tr>
+        <tr><td>서울 마포구</td><td>싱그릭스</td><td>3Z5200303</td><td>5건</td><td>2026.12.01</td></tr>
+      </tbody>
+    </table>
+    <p class="note">자료는 총 38건입니다. 판교역을 포함한 허리 MRI 질문에는 분당구 자료를 적용합니다. 정렬 기준은 병원별 최저 공시가입니다.</p>
+    <p style="margin-top:6pt;"><strong>원자료와 이용 조건</strong> · 공공데이터포털은 공공저작물 출처표시 제1유형 및 제3자 권리 포함을 표시합니다. 답변에 제공기관과 자료 수집일을 표시합니다. <a href="https://www.data.go.kr/data/15001700/openapi.do">비급여진료비정보조회서비스</a> · <a href="https://www.kogl.or.kr/info/licenseType1.do">공공누리 제1유형</a></p>
+    <p><strong>보험 제도 참고</strong> · 4세대 실손의 직전 비급여 수령액별 할인·할증 구간은 금융위원회 안내를 참고했습니다. 가상 계산에서는 월 비급여 특약료에 12개월과 청구 전후 등급별 요율 차이를 적용합니다. <a href="https://www.fsc.go.kr/po010101/82406">금융위원회 4세대 실손 안내</a></p>
+
+    <h2>2. 기존 구현과 이번 릴리즈의 개선 내용</h2>
+    <table class="table-compact" aria-label="기존 개발과 공모전 배포판">
+      <colgroup><col style="width:26%"><col style="width:74%"></colgroup>
+      <tbody>
+        <tr><th scope="row">기존 개발 자료</th><td>병원비 비교와 4세대 실손 할증 계산을 구현한 원격 MCP 기반 프로토타입, 공공데이터 수집 결과와 테스트 시나리오.</td></tr>
+        <tr><th scope="row">제출 릴리즈 1.0.1</th><td>빌더 안에 공시 38건을 등록하고 내장 계산기를 연결했습니다. 호스팅 MCP 연결을 제거했고, 공시 자료 범위와 가상 계산 전제를 답변에 표시합니다.</td></tr>
+        <tr><th scope="row">동작 범위</th><td>채팅 입력 → 에이전트 → 채팅 출력 구성입니다. 월 비급여 특약료와 직전 1년 수령액이 빠져 있으면 사용자에게 확인합니다.</td></tr>
+      </tbody>
+    </table>
+
+    <h2>3. 사용 도구와 자료 제작</h2>
+    <p><strong>에이전트 실행</strong> · Be My Agent Builder 제공 모델 <code>claude-sonnet-5-5</code>, 빌더 내장 계산기 카드. 모델이 입력과 도구 사용을 처리하고 계산기 카드로 수식을 평가하도록 설정했습니다. <a href="https://docs.be-myagent.ai/provider-guide/flow/nodes/calculator">빌더 계산기 가이드</a></p>
+    <p><strong>시연 자료 제작</strong> · 빌더 실제 실행 화면을 촬영해 FFmpeg로 편집했고 Windows 한국어 음성 합성으로 내레이션을 제작했습니다.</p>
+    <footer><span>타야야야잇 · 병원비패스 1.0.1</span><span>증빙 · 설명 자료 1 / 3</span></footer>
+  </section>
+
+  <section class="next-page">
+    <header>
+      <p class="meta">심사 실행 재현 · 병원비패스 1.0.1</p>
+      <h1>운영 엔드포인트 호출과 기대 결과</h1>
+      <p class="summary">시연과 같은 가상 질문을 사용하고 결과의 숫자와 안내 내용으로 비교합니다.</p>
+    </header>
+    <p><strong>호출 대상</strong> · <a href="https://medipass-7c2700.agent.be-myagent.ai/agent/v1/run">배포된 Agent 1.0.1의 운영 엔드포인트</a>. 공모전 페이지의 심사용 접근 정보에 있는 키를 <code>x-api-key</code> 헤더에 사용합니다.</p>
+    <p class="note">PowerShell 예시입니다. 환경 변수 <code>MEDIPASS_REVIEW_KEY</code>에 심사용 인증값을 설정하고, 아래 입력란에 테스트 질문을 한 줄로 붙여넣습니다.</p>
+    <pre>$payload = @{
+    input_value = (Read-Host '재현할 질문 한 줄')
+    input_type = 'chat'
+    output_type = 'chat'
+} | ConvertTo-Json -Compress
+$request = @{
+    Uri = 'https://medipass-7c2700.agent.be-myagent.ai/agent/v1/run'
+    Method = 'Post'
+    ContentType = 'application/json; charset=utf-8'
+    Headers = @{ 'x-api-key' = $env:MEDIPASS_REVIEW_KEY }
+    Body = $payload
+}
+$result = Invoke-RestMethod @request
+$result.outputs[0].outputs[0].results.message.text</pre>
+    <p class="note">HTTP 200이면 응답 본문에서 아래의 병원명, 가격과 손익을 확인합니다. <a href="https://docs.be-myagent.ai/provider-guide/testing/endpoints">빌더 운영 엔드포인트 호출 가이드</a></p>
+ 
+    <h2>1. 판교 허리 MRI와 가상 실손 계산</h2>
+    <div class="case">
+      <h3 style="margin-top:0;">복사할 질문</h3>
+      <p>판교역 근처 허리 MRI 공시 가격이 낮은 병원 3곳을 비교해 주세요. 가상 4세대 실손 통원 사례로 보장되는 비급여 진료비는 45만 원, 월 비급여 특약료는 3만 원, 직전 1년 비급여 수령액은 85만 원입니다. 산정특례 미적용으로 가정해 예상 수령액, 연간 특약료 증가분, 순손익을 알려 주세요.</p>
+    </div>
+    <p style="margin-top:5pt;"><strong>기대 결과</strong> · 분당구 자료 수집일 2026.12.03. 국군수도병원 317,150원, 바른세상병원과 분당척병원 각 450,000원. 청구 전후 2등급에서 3등급으로 바뀌며 예상 수령액 315,000원, 연간 특약료 증가분 360,000원, 순손익 -45,000원입니다.</p>
+    <p class="note">운영 API에서 같은 조건의 숫자를 검증했습니다. 국군수도병원은 이용 대상과 진료 가능 여부를 확인하도록 안내합니다.</p>
+
+    <h2>2. 직전 수령액 1원 차이로 100만 원 경계 비교</h2>
+    <div class="case">
+      <h3 style="margin-top:0;">복사할 질문</h3>
+      <p>가상 4세대 실손 사례 A와 B를 비교해 주세요. 공통 조건은 월 비급여 특약료 30,000원, 이번 예상 비급여 보험금 50,000원, 산정특례 미적용입니다. 직전 1년 비급여 수령액은 A가 949,999원, B가 950,000원입니다. 각 사례의 청구 후 수령액 합계, 청구 전후 등급, 추가 연간 특약료, 순손익을 한 표로 계산해 주세요.</p>
+    </div>
+    <table class="table-compact" aria-label="가상 경계 사례 A와 B 비교" style="margin-top:6pt;">
+      <colgroup><col style="width:24%"><col style="width:22%"><col style="width:17%"><col style="width:19%"><col style="width:18%"></colgroup>
+      <thead><tr><th scope="col">기대 결과</th><th scope="col">청구 후 누계</th><th scope="col">등급 변화</th><th scope="col">연간 추가 특약료</th><th scope="col">순손익</th></tr></thead>
+      <tbody>
+        <tr><td>가상 사례 A</td><td>999,999원</td><td>2 → 2</td><td>0원</td><td><strong>+50,000원</strong></td></tr>
+        <tr><td>가상 사례 B</td><td>1,000,000원</td><td>2 → 3</td><td>360,000원</td><td><strong>-310,000원</strong></td></tr>
+      </tbody>
+    </table>
+    <p class="note">A·B 비교는 Playground에서 확인했습니다. B와 같은 100만 원 경계 조건의 결과는 운영 API에서도 확인했습니다.</p>
+    <footer><span>타야야야잇 · 병원비패스 1.0.1</span><span>증빙 · 설명 자료 2 / 3</span></footer>
+  </section>
+
+  <section class="next-page">
+    <header>
+      <p class="meta">심사 실행 재현 · 병원비패스 1.0.1</p>
+      <h1>입력 보완과 운영 검증 기록</h1>
+      <p class="summary">필요한 정보가 빠졌을 때의 응답과 조건을 명시한 후의 계산을 순서대로 확인합니다.</p>
+    </header>
+    <h2>3. 누락 조건 안내 후 다시 실행</h2>
+    <div class="case">
+      <h3 style="margin-top:0;">첫 질문</h3>
+      <p>가상의 4세대 실손 통원 사례입니다. 보장되는 비급여 진료비가 8만 원입니다. 청구 순손익을 계산해 주세요.</p>
+    </div>
+    <p style="margin-top:4.5pt;"><strong>기대 결과</strong> · 최종 손익 계산에 필요한 월 비급여 특약료와 직전 1년 비급여 수령액을 요청합니다.</p>
+    <div class="case" style="margin-top:5pt;">
+      <h3 style="margin-top:0;">조건을 모두 넣어 다시 보낼 질문</h3>
+      <p>가상의 4세대 실손 통원 사례를 계산해 주세요. 보장되는 비급여 진료비는 80,000원, 월 비급여 특약료는 30,000원, 직전 1년 비급여 보험금 수령액은 900,000원입니다. 산정특례 미적용입니다. 예상 수령액과 청구 전후 등급, 연간 특약료 증가분, 순손익을 알려 주세요.</p>
+    </div>
+    <p style="margin-top:4.5pt;"><strong>기대 결과</strong> · 예상 수령액 50,000원, 청구 뒤 누계 950,000원. 2등급 유지, 연간 특약료 증가분 0원, 가상 순손익 +50,000원.</p>
+    <p class="note">두 응답을 Playground에서 확인했습니다. 각 요청에는 계산에 사용할 조건을 직접 입력합니다.</p>
+
+    <h2>4. 추가 공시 가격과 조회 범위 확인</h2>
+    <div class="case">
+      <p>강남구 도수치료와 마포구 싱그릭스의 공시 가격이 낮은 병원 2곳씩을 수집일과 함께 알려 주세요. 부산 서면 허리 MRI도 조회할 수 있는지 알려 주세요.</p>
+    </div>
+    <p style="margin-top:4.5pt;"><strong>기대 결과</strong> · 강남 도수치료의 병원별 가격 범위, 마포 싱그릭스의 병원별 공시가와 2026.12.01 수집일을 표시합니다. 부산 서면 허리 MRI는 조회 범위 밖이라고 안내합니다.</p>
+
+    <h2>5. 실제 운영 호출 기록</h2>
+    <p>2026년 12월 6일 00:20 KST, 배포 릴리즈 1.0.1에서 운영 API 가상 검증 두 건의 정상 응답을 확인했습니다. 첫 요청은 분당 MRI와 실손 손익, 두 번째 요청은 강남·마포 가격과 부산 미지원 안내 및 100만 원 등급 경계를 검증했습니다.</p>
+    <figure>
+      <img src="builder-1-0-1-api-success.jpg" alt="빌더 운영 모니터링, 버전 1.0.1, API 성공 두 건, 14.0초 및 14.3초">
+      <figcaption>빌더 모니터링의 운영 API 성공 기록. 화면에 표시된 처리 시간은 14.0초와 14.3초입니다.</figcaption>
+    </figure>
+    <footer><span>타야야야잇 · 병원비패스 1.0.1</span><span>증빙 · 설명 자료 3 / 3</span></footer>
+  </section>
+</main>
+</body>
+</html>
+

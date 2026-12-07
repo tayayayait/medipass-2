@@ -1,0 +1,206 @@
+{
+  "schema_version": "2.0.0",
+  "synced_from": "건강보험심사평가원 getNonPaymentItemCodeList2 (943개 공식 코드 실검증 완료)",
+  "items": [
+    {
+      "canonical_name": "허리 MRI (척추-요천추 일반)",
+      "npay_cd": "HE1110000",
+      "alt_npay_cds": ["HE2110000"],
+      "synonyms": ["허리 MRI", "허리 mri", "요추 MRI", "요천추 MRI", "허리엠알아이", "디스크 MRI", "척추 MRI"],
+      "target_departments": ["정형외과", "신경외과", "재활의학과", "영상의학과"],
+      "required_equipment_keyword": "MRI"
+    },
+    {
+      "canonical_name": "허리 MRI (척추-요천추 조영제)",
+      "npay_cd": "HE2110000",
+      "alt_npay_cds": ["HE1110000"],
+      "synonyms": ["허리 MRI 조영제", "요천추 MRI 조영제", "척추 조영제 MRI"],
+      "target_departments": ["정형외과", "신경외과", "재활의학과", "영상의학과"],
+      "required_equipment_keyword": "MRI"
+    },
+    {
+      "canonical_name": "목 MRI (척추-경추 일반)",
+      "npay_cd": "HE1090000",
+      "alt_npay_cds": ["HE2090000"],
+      "synonyms": ["목 MRI", "경추 MRI", "목디스크 MRI", "목엠알아이"],
+      "target_departments": ["정형외과", "신경외과", "재활의학과", "영상의학과"],
+      "required_equipment_keyword": "MRI"
+    },
+    {
+      "canonical_name": "무릎 MRI (슬관절 일반)",
+      "npay_cd": "HE1200000",
+      "alt_npay_cds": ["HE2200000"],
+      "synonyms": ["무릎 MRI", "슬관절 MRI", "무릎엠알아이", "관절 MRI"],
+      "target_departments": ["정형외과", "재활의학과", "영상의학과"],
+      "required_equipment_keyword": "MRI"
+    },
+    {
+      "canonical_name": "어깨 MRI (견관절 일반)",
+      "npay_cd": "HE1150000",
+      "alt_npay_cds": ["HE2150000"],
+      "synonyms": ["어깨 MRI", "견관절 MRI", "어깨엠알아이", "회전근개 MRI"],
+      "target_departments": ["정형외과", "재활의학과", "영상의학과"],
+      "required_equipment_keyword": "MRI"
+    },
+    {
+      "canonical_name": "뇌 MRI (일반)",
+      "npay_cd": "HE1010001",
+      "alt_npay_cds": ["HE2010001"],
+      "synonyms": ["뇌 MRI", "머리 MRI", "두통 MRI", "뇌엠알아이"],
+      "target_departments": ["신경과", "신경외과", "영상의학과"],
+      "required_equipment_keyword": "MRI"
+    },
+    {
+      "canonical_name": "도수치료",
+      "npay_cd": "MX1220000",
+      "alt_npay_cds": [],
+      "synonyms": ["도수치료", "도수", "물리도수", "척추도수", "도수물리치료"],
+      "target_departments": ["정형외과", "재활의학과", "신경외과", "마취통증의학과"],
+      "required_equipment_keyword": null
+    },
+    {
+      "canonical_name": "체외충격파치료 (근골격계)",
+      "npay_cd": "SZ0840000",
+      "alt_npay_cds": [],
+      "synonyms": ["체외충격파", "체외충격파치료", "충격파치료", "충격파", "ESWT"],
+      "target_departments": ["정형외과", "재활의학과", "마취통증의학과"],
+      "required_equipment_keyword": "체외충격파"
+    },
+    {
+      "canonical_name": "증식치료 (척추부위 · 프롤로)",
+      "npay_cd": "MY1430000",
+      "alt_npay_cds": ["MY1420000"],
+      "synonyms": ["증식치료", "척추 증식치료", "프롤로", "프롤로치료", "프롤로주사", "인대강화주사"],
+      "target_departments": ["정형외과", "재활의학과", "마취통증의학과", "신경외과"],
+      "required_equipment_keyword": null
+    },
+    {
+      "canonical_name": "증식치료 (사지관절부위 · 프롤로)",
+      "npay_cd": "MY1420000",
+      "alt_npay_cds": ["MY1430000"],
+      "synonyms": ["관절 증식치료", "무릎 프롤로", "어깨 프롤로", "사지관절 증식치료"],
+      "target_departments": ["정형외과", "재활의학과", "마취통증의학과"],
+      "required_equipment_keyword": null
+    },
+    {
+      "canonical_name": "수면내시경 진정관리료 (Ⅰ · 위내시경 등)",
+      "npay_cd": "EA0010000",
+      "alt_npay_cds": ["EA0020000", "EA0030000"],
+      "synonyms": ["수면내시경", "수면위내시경", "위내시경 수면", "진정내시경", "수면내시경 비용"],
+      "target_departments": ["내과", "외과", "가정의학과"],
+      "required_equipment_keyword": null
+    },
+    {
+      "canonical_name": "수면내시경 진정관리료 (Ⅱ/Ⅲ · 대장내시경 등)",
+      "npay_cd": "EA0020000",
+      "alt_npay_cds": ["EA0030000", "EA0010000"],
+      "synonyms": ["수면대장내시경", "대장내시경 수면", "진정내시경 2", "진정내시경 3"],
+      "target_departments": ["내과", "외과"],
+      "required_equipment_keyword": null
+    },
+    {
+      "canonical_name": "관절 초음파 (무릎 · 슬관절)",
+      "npay_cd": "EB4640000",
+      "alt_npay_cds": ["EB4660000"],
+      "synonyms": ["무릎 초음파", "슬관절 초음파", "관절 초음파"],
+      "target_departments": ["정형외과", "재활의학과", "영상의학과"],
+      "required_equipment_keyword": "초음파"
+    },
+    {
+      "canonical_name": "관절 초음파 (어깨 · 견관절)",
+      "npay_cd": "EB4660000",
+      "alt_npay_cds": ["EB4640000"],
+      "synonyms": ["어깨 초음파", "견관절 초음파"],
+      "target_departments": ["정형외과", "재활의학과", "영상의학과"],
+      "required_equipment_keyword": "초음파"
+    },
+    {
+      "canonical_name": "대상포진 예방접종 (싱그릭스주)",
+      "npay_cd": "3Z5200303",
+      "alt_npay_cds": ["3Z5200301", "3Z5200302"],
+      "synonyms": ["대상포진", "대상포진 예방접종", "대상포진 주사", "싱그릭스", "싱그릭스주"],
+      "target_departments": ["내과", "가정의학과", "이비인후과"],
+      "required_equipment_keyword": null
+    },
+    {
+      "canonical_name": "대상포진 예방접종 (스카이조스터주)",
+      "npay_cd": "3Z5200301",
+      "alt_npay_cds": ["3Z5200303", "3Z5200302"],
+      "synonyms": ["스카이조스터", "스카이조스터주", "국산 대상포진"],
+      "target_departments": ["내과", "가정의학과"],
+      "required_equipment_keyword": null
+    },
+    {
+      "canonical_name": "독감 예방접종 (인플루엔자)",
+      "npay_cd": "3Z5201114",
+      "alt_npay_cds": ["3Z5201125", "3Z5201126"],
+      "synonyms": ["독감", "독감주사", "독감 예방접종", "인플루엔자", "인플루엔자 예방접종"],
+      "target_departments": ["내과", "가정의학과", "소아청소년과", "이비인후과"],
+      "required_equipment_keyword": null
+    },
+    {
+      "canonical_name": "자궁경부암 HPV 백신 (가다실9주)",
+      "npay_cd": "3Z5201005",
+      "alt_npay_cds": ["3Z5201003"],
+      "synonyms": ["가다실9", "가다실", "HPV", "HPV 백신", "자궁경부암 예방접종", "자궁경부암 주사"],
+      "target_departments": ["산부인과", "비뇨의학과", "내과", "가정의학과"],
+      "required_equipment_keyword": null
+    },
+    {
+      "canonical_name": "치과 임플란트 (1치당 · PFM)",
+      "npay_cd": "UB0010012",
+      "alt_npay_cds": ["UB0010041", "UB0010021"],
+      "synonyms": ["임플란트", "치과 임플란트", "PFM 임플란트"],
+      "target_departments": ["치과", "치과보철과", "구강악안면외과"],
+      "required_equipment_keyword": null
+    },
+    {
+      "canonical_name": "치과 임플란트 (1치당 · 올세라믹)",
+      "npay_cd": "UB0010041",
+      "alt_npay_cds": ["UB0010012", "UB0010021"],
+      "synonyms": ["올세라믹 임플란트", "세라믹 임플란트"],
+      "target_departments": ["치과", "치과보철과"],
+      "required_equipment_keyword": null
+    },
+    {
+      "canonical_name": "치과 크라운 (지르코니아)",
+      "npay_cd": "UW609F350",
+      "alt_npay_cds": ["UW609F340", "UW607F320"],
+      "synonyms": ["크라운", "지르코니아", "지르코니아 크라운", "치과 크라운"],
+      "target_departments": ["치과", "치과보철과", "치과보존과"],
+      "required_equipment_keyword": null
+    },
+    {
+      "canonical_name": "라식 (시력교정술)",
+      "npay_cd": "2Z9610001",
+      "alt_npay_cds": ["2Z9620001"],
+      "synonyms": ["라식", "라식수술", "시력교정술"],
+      "target_departments": ["안과"],
+      "required_equipment_keyword": null
+    },
+    {
+      "canonical_name": "라섹 (시력교정술)",
+      "npay_cd": "2Z9620001",
+      "alt_npay_cds": ["2Z9610001"],
+      "synonyms": ["라섹", "라섹수술"],
+      "target_departments": ["안과"],
+      "required_equipment_keyword": null
+    },
+    {
+      "canonical_name": "상급병실료 (1인실)",
+      "npay_cd": "ABZ010001",
+      "alt_npay_cds": [],
+      "synonyms": ["1인실", "상급병실", "상급병실료", "1인실 입원비"],
+      "target_departments": [],
+      "required_equipment_keyword": null
+    },
+    {
+      "canonical_name": "상해진단서 (3주 미만)",
+      "npay_cd": "PDZ020001",
+      "alt_npay_cds": ["PDZ020002"],
+      "synonyms": ["상해진단서", "진단서", "상해진단서 비용"],
+      "target_departments": [],
+      "required_equipment_keyword": null
+    }
+  ]
+}

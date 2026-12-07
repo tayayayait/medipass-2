@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <title>2026 비 마이 에이전트 공모전 기획(제안)서 | 병원비패스 1.0.1</title>
+  <link rel="stylesheet" href="submission.css">
+</head>
+<body>
+<main>
+  <header>
+    <h1>2026 비 마이 에이전트 공모전 기획(제안)서</h1>
+    <p class="summary">병원별 비급여 공시 가격과 가상 실손 청구 손익을 한 질문으로 비교합니다.</p>
+  </header>
+  <table class="form" aria-label="공모전 공식 기획 제안서 항목">
+    <tbody>
+      <tr><th scope="row">팀 이름</th><td><strong>타야야야잇</strong></td></tr>
+      <tr><th scope="row">작품명</th><td><strong>병원비패스 (MediPass)</strong> · Agent 1.0.1</td></tr>
+      <tr>
+        <th scope="row">1. 해결하려는 문제와 이용 대상</th>
+        <td>허리 MRI나 도수치료를 앞둔 사람은 병원별 비급여 공시 가격을 따로 찾아야 합니다. 4세대 실손 가입자는 예상 수령액과 청구 후 연간 비급여 특약료 변화까지 계산해야 합니다.</td>
+      </tr>
+      <tr>
+        <th scope="row">2. 구현 목적</th>
+        <td>지역·항목을 자연어로 묻고 병원별 공시 가격과 자료 수집일을 확인합니다. 가상 실손 조건을 함께 넣으면 예상 수령액, 등급 변화, 연간 특약료 증가분과 순손익을 한 화면에서 비교할 수 있습니다.</td>
+      </tr>
+      <tr>
+        <th scope="row">3. 기능과 구성</th>
+        <td class="compact">
+          <p><strong>주요 기능</strong> · 심평원 공시 자료 38건의 병원별 가격 비교, 가상 4세대 실손 손익 계산, 누락 조건 확인과 조회 범위 안내. 가격 비교는 분당구 허리 MRI, 강남구 도수치료, 마포구 싱그릭스를 지원합니다.</p>
+          <p><strong>사용한 에이전트 · MCP</strong> · Be My Agent Builder에 배포한 병원비패스 1.0.1. 채팅 입력에서 에이전트를 거쳐 채팅으로 응답합니다. 외부 MCP 연결은 비어 있습니다.</p>
+          <p><strong>사용한 모델 · 도구</strong> · 빌더 제공 <code>claude-sonnet-5-5</code>와 내장 계산기. 질문을 지역·항목과 가상 보험 조건으로 해석해 빌더에 등록된 공시 자료로 답변합니다.</p>
+        </td>
+      </tr>
+      <tr>
+        <th scope="row">4. 사용법</th>
+        <td class="compact">
+          <p>공모전의 운영 엔드포인트 항목에 기입된 <a href="https://medipass-7c2700.agent.be-myagent.ai/agent/v1/run">병원비패스 실행 주소</a>를 <code>POST</code>로 호출합니다. 심사용 접근란의 인증값을 <code>x-api-key</code> 헤더에 입력합니다.</p>
+          <p>아래 질문을 JSON의 <code>input_value</code>에 넣고 반환된 응답에서 공시 가격, 계산 가정과 기대 결과를 확인합니다. 복사해서 실행할 수 있는 요청 예시는 증빙자료에 있습니다.</p>
+        </td>
+      </tr>
+      <tr>
+        <th scope="row">5. 테스트 시나리오</th>
+        <td>
+          <div class="scenario">
+            <p><strong>1. 판교 허리 MRI와 청구 손익</strong></p>
+            <p><strong>입력</strong> · 판교역 근처 허리 MRI 공시 가격이 낮은 병원 3곳을 비교합니다. 가상 4세대 실손 통원비 45만 원, 월 비급여 특약료 3만 원, 직전 비급여 수령액 85만 원, 산정특례 미적용.</p>
+            <p><strong>기대 결과</strong> · 분당구 공시 가격표와 2026.12.03 수집일. 예상 수령액 <strong>315,000원</strong>, 연간 특약료 증가분 <strong>360,000원</strong>, 순손익 <strong>-45,000원</strong>.</p>
+          </div>
+          <div class="scenario">
+            <p><strong>2. 누적 100만 원 경계 비교</strong></p>
+            <p><strong>입력</strong> · 가상 4세대, 이번 수령액 50,000원, 월 특약료 30,000원, 산정특례 미적용. 직전 수령액 A 949,999원, B 950,000원.</p>
+            <p><strong>기대 결과</strong> · A는 누계 999,999원·2등급·순손익 <strong>+50,000원</strong>. B는 누계 1,000,000원·3등급·순손익 <strong>-310,000원</strong>.</p>
+          </div>
+          <div class="scenario">
+            <p><strong>3. 빠진 조건을 묻고 보완 입력으로 재실행</strong></p>
+            <p><strong>입력</strong> · 가상 4세대 실손 통원비 80,000원으로 순손익을 묻습니다. 월 비급여 특약료 30,000원, 직전 수령액 900,000원, 산정특례 미적용을 추가해 다시 보냅니다.</p>
+            <p><strong>기대 결과</strong> · 첫 응답은 월 특약료와 직전 수령액을 요청합니다. 보완 후 추가 특약료 <strong>0원</strong>, 순손익 <strong>+50,000원</strong>.</p>
+          </div>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+  <p class="note">공시가는 표기된 수집일 기준입니다. 4세대 실손 계산은 가상 사례이며 실제 보장·지급은 계약과 보험사에서 확인합니다.</p>
+  <footer><span>타야야야잇 · 병원비패스 1.0.1</span><span>기획(제안)서</span></footer>
+</main>
+</body>
+</html>
+
+

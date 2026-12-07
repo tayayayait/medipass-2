@@ -1,0 +1,36 @@
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+dist/
+build/
+*.egg-info/
+
+# Local cache / SQLite runtime
+data/cache.sqlite*
+data/silson24_index.json
+*.log
+
+# Large generated demo videos & old scratch archives (hosted via Google Drive)
+*.mp4
+*.wav
+docs/output/archive_1_0_1/
+붙여넣은 텍스트*.md
+
+# External Web UI (Vercel / Node)
+web/node_modules/
+web/.vercel/
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
