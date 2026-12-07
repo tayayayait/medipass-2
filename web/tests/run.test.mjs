@@ -272,16 +272,69 @@ test("health: GET /api/health 상태 응답 및 키 미노출 확인", () => {
   }
 });
 
-test("ui: index.html 고정 분할 레이아웃·파비콘·키 미노출 및 한국어 굵은글씨 정규화 검증", () => {
+test("ui: Clinical Ledger 사전 빌드 CSS·Play CDN 제거·필수 ID 계약·키 미노출·한국어 굵은글씨 검증", () => {
   const html = fs.readFileSync(path.join(__dirname, "..", "public", "index.html"), "utf-8");
   const appJs = fs.readFileSync(path.join(__dirname, "..", "public", "app.js"), "utf-8");
-  assert.ok(html.includes("lg:h-screen lg:overflow-hidden"));
+  const css = fs.readFileSync(path.join(__dirname, "..", "public", "styles.css"), "utf-8");
+
+  // Play CDN 제거 및 사전 빌드 CSS 로드 확인
+  assert.ok(!html.includes("cdn.tailwindcss.com"), "개발용 Tailwind Play CDN이 남아 있으면 안 됩니다.");
+  assert.ok(html.includes('href="/styles.css"'));
+  assert.ok(html.includes("h-dvh"));
   assert.ok(html.includes("min-h-0"));
   assert.ok(html.includes('rel="icon"'));
+
+  // 사전 빌드 styles.css 핵심 컴포넌트 클래스 존재 확인
+  for (const token of [".btn", ".badge", ".alert", ".segmented", ".list-row", ".mp-prose", ".chip", "prefers-reduced-motion"]) {
+    assert.ok(css.includes(token), `styles.css에 ${token} 규칙이 포함되어야 합니다.`);
+  }
+
+  // 기존 비즈니스 로직이 참조하는 필수 DOM ID 계약 보존 확인
+  const requiredIds = [
+    "health-pill",
+    "health-dot",
+    "health-label",
+    "mob-tab-chat",
+    "mob-tab-tools",
+    "left-pane",
+    "right-pane",
+    "panel-scenarios",
+    "panel-silson",
+    "panel-catalog",
+    "scenario-list",
+    "sim-gen-group",
+    "sim-cost",
+    "sim-sessions",
+    "sim-premium",
+    "sim-ytd",
+    "sim-exempt",
+    "sim-verdict-card",
+    "sim-net-val",
+    "sim-chart",
+    "sim-ask-agent-btn",
+    "catalog-search",
+    "catalog-results",
+    "chat-stream",
+    "chat-form",
+    "chat-input",
+    "btn-send",
+    "session-pill",
+    "btn-reset-session",
+    "pii-warning",
+    "toast",
+  ];
+  for (const id of requiredIds) {
+    assert.ok(html.includes(`id="${id}"`), `index.html에 필수 id="${id}"가 유지되어야 합니다.`);
+  }
+
+  // API 키 미노출 확인
   assert.ok(!html.includes("pk_prod_"));
   assert.ok(!appJs.includes("pk_prod_"));
+  assert.ok(!css.includes("pk_prod_"));
+
+  // 한국어 굵은글씨 정규화 & 숫자 열 자동 우측 정렬 확인
   assert.ok(appJs.includes("normalizeKoreanBold"));
-  // Verify exact regex logic for Korean particle right after closing parenthesis bold
+  assert.ok(appJs.includes("alignNumericColumns"));
   const normalize = (md) =>
     String(md)
       .split(/(```[\s\S]*?```|`[^`\n]+`)/g)

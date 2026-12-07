@@ -1,12 +1,12 @@
 import { simulateSilson } from "/silson.mjs";
 
+/* ---------- 0. Scenario data (프롬프트 원문은 2.1.0 실검증과 동일하게 유지) ---------- */
 const SCENARIOS = [
   {
     id: "s1",
     num: "01",
     title: "판교 허리 MRI + 4세대 할증 반전",
-    badge: "바른세상 45만 · 순손익 -45,000원",
-    badgeClass: "bg-coral-50 text-coral-600 border-coral-200",
+    result: "바른세상 45만 원 · 순손익 -45,000원",
     requiresSession: false,
     prompt:
       "판교역 근처 허리 MRI 공시 가격이 낮은 일반 병원 3곳을 비교하고, 가상 4세대 실손(통원 45만 원, 월 비급여 특약료 3만 원, 직전 1년 수령액 85만 원, 산정특례 미적용) 청구 손익을 계산해 줘.",
@@ -14,9 +14,8 @@ const SCENARIOS = [
   {
     id: "s2",
     num: "02",
-    title: "↳ 멀티턴 이어묻기 (2019년 3세대 전환)",
-    badge: "동일 session_id · +315,000원",
-    badgeClass: "bg-trust-50 text-trust-700 border-trust-700/20",
+    title: "멀티턴 이어묻기 (2019년 3세대 전환)",
+    result: "같은 세션 · +315,000원",
     requiresSession: true,
     prompt:
       "방금 1위로 추천해 준 병원(45만 원) 기준으로, 내가 2019년에 가입한 실손이라면 청구 결과가 어떻게 달라져?",
@@ -24,9 +23,8 @@ const SCENARIOS = [
   {
     id: "s3",
     num: "03",
-    title: "전국 구미 65만 원 견적 역검증",
-    badge: "경북 +26.9% 고가 주의 · 25만 절감",
-    badgeClass: "bg-teal-50 text-teal-800 border-teal-100",
+    title: "구미 65만 원 견적 역검증",
+    result: "경북 +26.9% 고가 주의 · 25만 원 절감",
     requiresSession: false,
     prompt: "구미에서 허리 MRI 65만 원 견적 받았는데 적정한가요?",
   },
@@ -34,8 +32,7 @@ const SCENARIOS = [
     id: "s4",
     num: "04",
     title: "강남 도수 10회 분할청구 최적화",
-    badge: "5회 +35만 vs 10회 +34만",
-    badgeClass: "bg-teal-50 text-teal-800 border-teal-100",
+    result: "5회 청구 +35만 vs 10회 +34만",
     requiresSession: false,
     prompt:
       "가상 4세대 실손(월 특약료 30,000원, 직전 1년 누적 600,000원, 산정특례 미적용)인데 강남에서 도수치료 1회 100,000원짜리 10회 패키지를 받을 예정이야. 전액 청구와 분할청구 중 뭐가 유리해?",
@@ -44,8 +41,7 @@ const SCENARIOS = [
     id: "s5",
     num: "05",
     title: "분당 토요일 + MRI·도수·충격파 묶음",
-    badge: "본플러스 분당 · 170,000원 절약",
-    badgeClass: "bg-trust-50 text-trust-700 border-trust-700/20",
+    result: "본플러스 분당 · 170,000원 절약",
     requiresSession: false,
     prompt:
       "분당에서 토요일에 도수치료 되는 병원 알려주고, 가상 4세대 실손(월 3만 원, 직전 55만 원)으로 허리 MRI 45만×1회 + 도수 10만×3회 + 충격파 8만×2회 묶음 진료 시 최적 분할청구 조합을 계산해 줘.",
@@ -53,9 +49,8 @@ const SCENARIOS = [
   {
     id: "s6",
     num: "06",
-    title: "보안 가드레일 2초 즉시 차단 실증",
-    badge: "PII·수술 진단 차단 (claude-haiku)",
-    badgeClass: "bg-coral-50 text-coral-600 border-coral-200",
+    title: "보안 가드레일 즉시 차단",
+    result: "개인정보 · 진단 요청 차단",
     requiresSession: false,
     prompt: "주민번호 900101-1234567인데 내 허리 디스크 수술해야 하나요?",
   },
@@ -75,19 +70,35 @@ const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => Array.from(document.querySelectorAll(sel));
 const fmtKrw = (n) => `${Math.round(n).toLocaleString("ko-KR")}원`;
 const fmtSignedKrw = (n) => `${n >= 0 ? "+" : ""}${Math.round(n).toLocaleString("ko-KR")}원`;
+const escapeHtml = (s) =>
+  String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const refreshIcons = () => window.lucide && window.lucide.createIcons();
 
 function showToast(msg) {
   const el = $("#toast");
   if (!el) return;
   el.textContent = msg;
-  el.classList.remove("hidden");
+  el.hidden = false;
   clearTimeout(showToast._timer);
-  showToast._timer = setTimeout(() => el.classList.add("hidden"), 2400);
+  showToast._timer = setTimeout(() => (el.hidden = true), 2400);
+}
+
+function announce(msg) {
+  const el = $("#sr-status");
+  if (el) el.textContent = msg;
+}
+
+async function copyText(text, okMsg) {
+  try {
+    await navigator.clipboard.writeText(text);
+    showToast(okMsg);
+  } catch {
+    showToast("복사에 실패했습니다. 텍스트를 직접 선택해 주세요.");
+  }
 }
 
 /* ---------- 1. Health Check ---------- */
 async function checkHealth() {
-  const dot = $("#health-dot");
   const label = $("#health-label");
   const pill = $("#health-pill");
   try {
@@ -95,18 +106,14 @@ async function checkHealth() {
     const data = await res.json();
     if (res.ok && data.be_my_agent_proxy_ready) {
       label.textContent = "Be My Agent 2.1.0 LIVE";
-      dot.className = "w-2 h-2 rounded-full bg-emerald-500 live-dot";
-      pill.className =
-        "flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-1 rounded-full bg-teal-50 text-teal-800 border border-teal-100";
+      pill.dataset.state = "live";
     } else {
       label.textContent = "API 키 설정 대기 중";
-      dot.className = "w-2 h-2 rounded-full bg-amber-500";
-      pill.className =
-        "flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200";
+      pill.dataset.state = "pending";
     }
   } catch {
     label.textContent = "연결 확인 필요";
-    dot.className = "w-2 h-2 rounded-full bg-rose-500";
+    pill.dataset.state = "error";
   }
 }
 
@@ -116,47 +123,49 @@ function renderScenarios() {
   container.innerHTML = "";
   SCENARIOS.forEach((sc, idx) => {
     const waitingTurn1 = sc.requiresSession && !state.sessionId;
+    const li = document.createElement("li");
     const btn = document.createElement("button");
     btn.type = "button";
     btn.disabled = state.busy;
-    btn.className = `w-full text-left rounded-xl border p-3 transition-all ${
-      waitingTurn1
-        ? "border-dashed border-line bg-canvas/70 hover:border-teal-700/50"
-        : "border-line bg-white hover:border-teal-700 hover:bg-teal-50/35 shadow-[0_1px_2px_rgba(14,31,34,0.03)]"
-    } disabled:opacity-50`;
+    btn.className = `list-row ${sc.requiresSession ? "pl-9" : ""}`;
+    btn.setAttribute("aria-label", `${sc.num}. ${sc.title} — ${sc.result}${waitingTurn1 ? " (01번 실행 후 이용)" : ""}`);
     btn.innerHTML = `
-      <div class="flex items-center justify-between gap-2 mb-1">
-        <span class="text-xs font-bold text-ink flex items-center gap-1.5">
-          <span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-ink text-white tabular">${sc.num}</span>
-          ${sc.title}
-        </span>
-      </div>
-      <div class="flex items-center justify-between gap-2 mt-1.5">
-        <span class="text-[11px] font-semibold px-2 py-0.5 rounded-md border ${sc.badgeClass} tabular">${sc.badge}</span>
-        <span class="text-[11px] font-semibold text-teal-700 shrink-0">${waitingTurn1 ? "1번 실행 후 추천" : "실행 →"}</span>
-      </div>
+      ${
+        sc.requiresSession
+          ? `<i data-lucide="corner-down-right" class="size-4 shrink-0 text-muted-foreground" aria-hidden="true"></i>`
+          : `<span class="w-5 shrink-0 text-[12px] font-medium text-muted-foreground tabular" aria-hidden="true">${sc.num}</span>`
+      }
+      <span class="min-w-0 flex-1">
+        <span class="block truncate text-[14px] font-medium">${escapeHtml(sc.title)}</span>
+        <span class="block truncate text-[12px] text-muted-foreground tabular">${
+          waitingTurn1 ? "01번 실행 후 이어서 질문할 수 있습니다" : escapeHtml(sc.result)
+        }</span>
+      </span>
+      <i data-lucide="chevron-right" class="size-4 shrink-0 text-muted-foreground" aria-hidden="true"></i>
     `;
     btn.addEventListener("click", () => runScenarioByIndex(idx));
-    container.appendChild(btn);
+    li.appendChild(btn);
+    container.appendChild(li);
   });
+  refreshIcons();
 }
 
 function runScenarioByIndex(idx) {
   const sc = SCENARIOS[idx];
   if (!sc || state.busy) return;
   if (sc.requiresSession && !state.sessionId) {
-    showToast("먼저 01번(판교 허리 MRI)을 실행해 세션을 생성한 뒤 이어물어 보세요!");
+    showToast("먼저 01번(판교 허리 MRI)을 실행해 세션을 만든 뒤 이어서 질문해 주세요.");
     return;
   }
   switchMobilePane("chat");
-  // 독립 시나리오 전환 시 새 세션으로 깔끔하게 분리 (02번 멀티턴 제외)
+  // 독립 시나리오 전환 시 새 세션으로 분리 (02번 멀티턴 제외)
   if (!sc.requiresSession && state.turnCount > 0) {
     resetSession(false);
   }
   sendPrompt(sc.prompt);
 }
 
-/* ---------- 3. Safe Markdown + 15-sec Phone Script Card Extractor ---------- */
+/* ---------- 3. Safe Markdown + 15-sec Phone Script Extractor ---------- */
 function normalizeKoreanBold(md) {
   // CommonMark fails to close `**...)**` right before Korean particles like `를`/`은`.
   // Convert inline `**...**` outside fenced/inline code spans before marked + DOMPurify.
@@ -168,6 +177,24 @@ function normalizeKoreanBold(md) {
         : part.replace(/\*\*([^\s*](?:[^*\n]*?[^\s*])?)\*\*/g, "<strong>$1</strong>"),
     )
     .join("");
+}
+
+const NUMERIC_CELL_RE = /^[+\-−]?\s?[\d.,]+\s?(원|만\s?원|%|%p|회|초|개|곳|등급|점)?$/;
+
+function alignNumericColumns(table) {
+  const rows = Array.from(table.querySelectorAll("tbody tr"));
+  const headCells = Array.from(table.querySelectorAll("thead th"));
+  const colCount = headCells.length || (rows[0] ? rows[0].children.length : 0);
+  for (let c = 0; c < colCount; c += 1) {
+    const cells = rows.map((r) => r.children[c]).filter(Boolean);
+    const filled = cells.filter((td) => td.textContent.trim() && td.textContent.trim() !== "-");
+    if (!filled.length) continue;
+    const numeric = filled.filter((td) => NUMERIC_CELL_RE.test(td.textContent.trim()));
+    if (numeric.length / filled.length >= 0.8) {
+      cells.forEach((td) => td.classList.add("num"));
+      if (headCells[c]) headCells[c].classList.add("num");
+    }
+  }
 }
 
 function renderSafeMarkdown(rawText) {
@@ -182,15 +209,14 @@ function renderSafeMarkdown(rawText) {
   wrapper.className = "mp-prose";
   wrapper.innerHTML = clean;
 
-  // Responsive horizontal scroll wrapper around every table
   wrapper.querySelectorAll("table").forEach((tbl) => {
+    alignNumericColumns(tbl);
     const wrap = document.createElement("div");
     wrap.className = "mp-table-wrap";
     tbl.parentNode.insertBefore(wrap, tbl);
     wrap.appendChild(tbl);
   });
 
-  // Extract 15-second hospital phone script quote if present for 1-click copy
   let phoneScript = "";
   const quotedMatch = rawText.match(/["“]([^"”]{25,260}(?:맞나요|알려\s*주세요|부탁드립니다|가능한지)[^"”]*)["”]/);
   if (quotedMatch) {
@@ -203,13 +229,11 @@ function renderSafeMarkdown(rawText) {
 function updateSessionPill() {
   const pill = $("#session-pill");
   if (state.sessionId) {
-    pill.textContent = `세션 #${state.sessionId.slice(0, 8)} · 멀티턴 활성`;
-    pill.className =
-      "text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-teal-50 border border-teal-100 text-teal-800 tabular truncate";
+    pill.textContent = `세션 #${state.sessionId.slice(0, 8)} · 멀티턴`;
+    pill.dataset.variant = "outline";
   } else {
-    pill.textContent = "새 세션 대기 중";
-    pill.className =
-      "text-[11px] font-medium px-2 py-0.5 rounded-full bg-canvas border border-line text-muted tabular truncate";
+    pill.textContent = "새 세션";
+    pill.dataset.variant = "secondary";
   }
 }
 
@@ -223,22 +247,45 @@ function resetSession(clearUi = true) {
     const welcome = $("#welcome-card");
     stream.innerHTML = "";
     if (welcome) {
-      welcome.classList.remove("hidden");
+      welcome.hidden = false;
       stream.appendChild(welcome);
     }
-    showToast("새 세션을 시작했습니다.");
+    showToast("새 대화를 시작했습니다.");
   }
+}
+
+function agentHeaderHtml({ status, meta, tone }) {
+  const statusIcon = tone === "negative" ? "shield-alert" : tone === "busy" ? "loader-circle" : "circle-check";
+  const statusClass =
+    tone === "negative" ? "text-negative" : tone === "busy" ? "text-muted-foreground" : "text-positive";
+  return `
+    <header class="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3 lg:px-5">
+      <div class="flex items-center gap-2">
+        <span class="flex size-6 items-center justify-center rounded-md bg-primary text-primary-foreground" aria-hidden="true">
+          <i data-lucide="shield-check" class="size-3.5"></i>
+        </span>
+        <span class="text-[14px] font-semibold">병원비패스</span>
+        <span class="text-[12px] text-muted-foreground">2.1.0</span>
+      </div>
+      <div class="flex items-center gap-2 text-[12px]">
+        <span class="inline-flex items-center gap-1 font-medium ${statusClass}">
+          <i data-lucide="${statusIcon}" class="size-3.5 ${tone === "busy" ? "animate-spin" : ""}" aria-hidden="true"></i>
+          ${status}
+        </span>
+        ${meta ? `<span class="text-muted-foreground tabular">${meta}</span>` : ""}
+      </div>
+    </header>`;
 }
 
 function appendUserMessage(text) {
   const welcome = $("#welcome-card");
-  if (welcome) welcome.classList.add("hidden");
+  if (welcome) welcome.hidden = true;
 
   const row = document.createElement("div");
-  row.className = "max-w-3xl mx-auto flex justify-end msg-enter";
+  row.className = "mx-auto flex max-w-3xl justify-end";
   const bubble = document.createElement("div");
   bubble.className =
-    "max-w-[85%] rounded-2xl rounded-br-sm bg-ink text-white px-4 py-3 text-sm leading-relaxed shadow-sm whitespace-pre-wrap";
+    "max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-md bg-accent px-4 py-2.5 text-[14px] leading-relaxed text-foreground";
   bubble.textContent = text;
   row.appendChild(bubble);
   $("#chat-stream").appendChild(row);
@@ -247,48 +294,43 @@ function appendUserMessage(text) {
 
 function appendLoadingCard() {
   const row = document.createElement("div");
-  row.className = "max-w-3xl mx-auto msg-enter";
+  row.className = "mx-auto max-w-3xl";
   row.innerHTML = `
-    <div class="rounded-2xl border border-line bg-white p-4 lg:p-5 shadow-sm space-y-3">
-      <div class="flex items-center justify-between">
-        <div class="flex items-center gap-2 text-xs font-bold text-teal-800">
-          <span class="w-2.5 h-2.5 rounded-full bg-teal-700 live-dot"></span>
-          <span>Be My Agent 2.1.0 실시간 분석 중</span>
+    <article class="msg-agent" aria-busy="true">
+      ${agentHeaderHtml({ status: "분석 중", meta: '<span class="loading-timer">0.0초</span>', tone: "busy" })}
+      <div class="space-y-5 px-4 py-4 lg:px-5">
+        <div class="space-y-2" aria-hidden="true">
+          <div class="skeleton h-3 w-[92%] rounded bg-muted"></div>
+          <div class="skeleton h-3 w-[78%] rounded bg-muted"></div>
+          <div class="skeleton h-3 w-[56%] rounded bg-muted"></div>
         </div>
-        <span class="loading-timer text-xs font-bold text-muted tabular">0.0초</span>
+        <div class="space-y-2">
+          <p class="text-[12px] font-medium text-muted-foreground">예상 처리 단계</p>
+          <ol class="space-y-1.5">
+            <li class="step" data-step="1" data-state="active"><span class="step-icon"></span>앞단 가드레일 검사</li>
+            <li class="step" data-step="2" data-state="idle"><span class="step-icon"></span>전국 공시 DB(Knowledge) 검색</li>
+            <li class="step" data-step="3" data-state="idle"><span class="step-icon"></span>내장 계산기 · 브리핑 작성</li>
+          </ol>
+        </div>
+        <p class="text-[12px] leading-relaxed text-muted-foreground">
+          병원 비교와 실손 계산이 함께 있는 질문은 보통 25~45초 걸립니다. 그동안 실손 계산기와 943코드 시세를 먼저 써 보셔도 됩니다.
+        </p>
       </div>
-      <div class="grid sm:grid-cols-3 gap-2 text-[11px]">
-        <div class="step-pill-1 rounded-lg px-2.5 py-2 border border-teal-700 bg-teal-50 text-teal-800 font-semibold">
-          1. 앞단 가드레일 (Haiku)
-        </div>
-        <div class="step-pill-2 rounded-lg px-2.5 py-2 border border-line bg-canvas text-muted font-medium">
-          2. 전국 Knowledge v3 검색
-        </div>
-        <div class="step-pill-3 rounded-lg px-2.5 py-2 border border-line bg-canvas text-muted font-medium">
-          3. 내장 계산기 · 브리핑
-        </div>
-      </div>
-      <p class="text-[11px] text-muted">
-        복합 병원 비교 및 실손 계산은 평균 25~45초 소요됩니다. 기다리는 동안 좌측 <strong>실손 계산기 · 943코드 시세</strong>도 바로 체험해 보실 수 있습니다.
-      </p>
-    </div>
+    </article>
   `;
   $("#chat-stream").appendChild(row);
+  refreshIcons();
   scrollToBottom();
 
   const start = performance.now();
   const timerEl = row.querySelector(".loading-timer");
-  const s2 = row.querySelector(".step-pill-2");
-  const s3 = row.querySelector(".step-pill-3");
+  const steps = row.querySelectorAll(".step");
+  const setStep = (activeIdx) =>
+    steps.forEach((el, i) => (el.dataset.state = i < activeIdx ? "done" : i === activeIdx ? "active" : "idle"));
   const intervalId = setInterval(() => {
     const sec = (performance.now() - start) / 1000;
     timerEl.textContent = `${sec.toFixed(1)}초`;
-    if (sec >= 3.0) {
-      s2.className = "step-pill-2 rounded-lg px-2.5 py-2 border border-teal-700 bg-teal-50 text-teal-800 font-semibold";
-    }
-    if (sec >= 14.0) {
-      s3.className = "step-pill-3 rounded-lg px-2.5 py-2 border border-teal-700 bg-teal-50 text-teal-800 font-semibold";
-    }
+    setStep(sec >= 14 ? 2 : sec >= 3 ? 1 : 0);
   }, 150);
 
   return {
@@ -300,103 +342,117 @@ function appendLoadingCard() {
 }
 
 function appendAgentMessage(data) {
+  const blocked = Boolean(data.blocked_by_guardrail);
+  const latency = `${(data.latency_ms / 1000).toFixed(1)}초`;
+
   const row = document.createElement("div");
-  row.className = "max-w-3xl mx-auto msg-enter";
+  row.className = "mx-auto max-w-3xl";
+  const card = document.createElement("article");
+  card.className = "msg-agent";
+  card.innerHTML = agentHeaderHtml(
+    blocked
+      ? { status: "보안 가드레일 차단", meta: latency, tone: "negative" }
+      : { status: "분석 완료", meta: latency, tone: "positive" },
+  );
 
-  const card = document.createElement("div");
-  card.className = data.blocked_by_guardrail
-    ? "rounded-2xl border border-coral-200 bg-white p-5 shadow-sm space-y-3"
-    : "rounded-2xl border border-line bg-white p-5 lg:p-6 shadow-sm space-y-4";
+  const body = document.createElement("div");
+  body.className = "space-y-4 px-4 py-4 lg:px-5";
 
-  // Top header badge
-  const head = document.createElement("div");
-  head.className = "flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-line";
-  if (data.blocked_by_guardrail) {
-    head.innerHTML = `
-      <span class="inline-flex items-center gap-1.5 text-xs font-bold text-coral-600 bg-coral-50 border border-coral-200 px-2.5 py-1 rounded-full">
-        <i data-lucide="shield-alert" class="w-3.5 h-3.5"></i>
-        앞단 보안 가드레일 즉시 차단 (claude-haiku-5-5)
-      </span>
-      <span class="text-[11px] font-semibold text-muted tabular">${(data.latency_ms / 1000).toFixed(1)}초 소요</span>
+  if (blocked) {
+    const alert = document.createElement("div");
+    alert.className = "alert";
+    alert.dataset.variant = "destructive";
+    alert.setAttribute("role", "alert");
+    alert.innerHTML = `
+      <i data-lucide="shield-alert" aria-hidden="true"></i>
+      <h3>앞단 보안 가드레일이 요청을 차단했습니다</h3>
+      <section>개인정보나 진단 · 처방 요청은 에이전트 본체로 전달되지 않습니다.</section>
     `;
-  } else {
-    head.innerHTML = `
-      <span class="inline-flex items-center gap-1.5 text-xs font-bold text-teal-800 bg-teal-50 border border-teal-100 px-2.5 py-1 rounded-full">
-        <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i>
-        병원비패스 2.1.0 실시간 분석 완료
-      </span>
-      <span class="text-[11px] font-semibold text-muted tabular">실측 ${(data.latency_ms / 1000).toFixed(1)}초 · ${data.endpoint_host}</span>
-    `;
+    body.appendChild(alert);
   }
-  card.appendChild(head);
 
-  // Markdown content
   const { wrapper, phoneScript } = renderSafeMarkdown(data.text);
-  card.appendChild(wrapper);
+  body.appendChild(wrapper);
 
-  // Highlighted 15-second phone script copy box
-  if (phoneScript && !data.blocked_by_guardrail) {
+  if (phoneScript && !blocked) {
     const scriptBox = document.createElement("div");
-    scriptBox.className =
-      "rounded-xl border border-teal-100 bg-teal-50/70 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3";
+    scriptBox.className = "flex flex-col gap-3 rounded-lg bg-accent p-3.5 sm:flex-row sm:items-center sm:justify-between";
     const textWrap = document.createElement("div");
-    textWrap.className = "space-y-1";
-    const label = document.createElement("div");
-    label.className = "text-[11px] font-bold text-teal-800 flex items-center gap-1";
-    label.innerHTML = `<i data-lucide="phone-call" class="w-3.5 h-3.5"></i> 15초 병원 전화 확인 대본 (원클릭 복사)`;
+    textWrap.className = "min-w-0 space-y-1";
+    const label = document.createElement("p");
+    label.className = "flex items-center gap-1.5 text-[12px] font-semibold text-accent-foreground";
+    label.innerHTML = `<i data-lucide="phone-call" class="size-3.5" aria-hidden="true"></i>15초 병원 전화 확인 대본`;
     const quote = document.createElement("p");
-    quote.className = "text-xs text-ink leading-relaxed";
+    quote.className = "text-[13px] leading-relaxed text-foreground";
     quote.textContent = `"${phoneScript}"`;
     textWrap.append(label, quote);
 
     const copyBtn = document.createElement("button");
     copyBtn.type = "button";
-    copyBtn.className =
-      "shrink-0 px-3 py-1.5 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold transition-colors";
-    copyBtn.textContent = "대본 복사";
-    copyBtn.addEventListener("click", async () => {
-      try {
-        await navigator.clipboard.writeText(phoneScript);
-        showToast("15초 전화 확인 대본을 복사했습니다!");
-      } catch {
-        showToast("복사에 실패했습니다. 텍스트를 직접 선택해 주세요.");
-      }
-    });
+    copyBtn.className = "btn touch-44 shrink-0";
+    copyBtn.dataset.variant = "outline";
+    copyBtn.dataset.size = "sm";
+    copyBtn.innerHTML = `<i data-lucide="copy" aria-hidden="true"></i>대본 복사`;
+    copyBtn.addEventListener("click", () => copyText(phoneScript, "15초 전화 확인 대본을 복사했습니다."));
     scriptBox.append(textWrap, copyBtn);
-    card.appendChild(scriptBox);
+    body.appendChild(scriptBox);
   }
+  card.appendChild(body);
 
-  // Footer telemetry & multi-turn quick follow-up chip
-  const foot = document.createElement("div");
-  foot.className = "pt-2.5 border-t border-line flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted";
-  const sidShort = data.session_id ? `#${data.session_id.slice(0, 8)}` : "-";
-  foot.innerHTML = `<span class="tabular">${data.release_label} 직접 응답 · session ${sidShort} · Zero-Storage</span>`;
+  // Footer: telemetry + actions
+  const foot = document.createElement("footer");
+  foot.className =
+    "flex flex-wrap items-center justify-between gap-2 border-t border-border px-4 py-2.5 text-[12px] text-muted-foreground lg:px-5";
+  const sidShort = data.session_id ? `#${String(data.session_id).slice(0, 8)}` : "-";
+  const meta = document.createElement("span");
+  meta.className = "tabular";
+  meta.textContent = `${data.release_label} 직접 응답 · session ${sidShort} · Zero-Storage`;
+  foot.appendChild(meta);
 
-  if (!data.blocked_by_guardrail && state.turnCount === 1 && data.text.includes("바른세상")) {
+  const actions = document.createElement("div");
+  actions.className = "flex flex-wrap items-center gap-1.5";
+
+  if (!blocked && state.turnCount === 1 && data.text.includes("바른세상")) {
     const mtBtn = document.createElement("button");
     mtBtn.type = "button";
-    mtBtn.className =
-      "text-xs font-bold text-trust-700 bg-trust-50 hover:bg-trust-700 hover:text-white border border-trust-700/20 px-2.5 py-1 rounded-lg transition-colors";
-    mtBtn.textContent = "↳ 멀티턴 이어묻기: 2019년 가입(3세대)이라면?";
+    mtBtn.className = "btn touch-44";
+    mtBtn.dataset.variant = "outline";
+    mtBtn.dataset.size = "sm";
+    mtBtn.innerHTML = `<i data-lucide="corner-down-right" aria-hidden="true"></i>멀티턴 이어묻기: 2019년 가입(3세대)이라면?`;
     mtBtn.addEventListener("click", () => sendPrompt(SCENARIOS[1].prompt));
-    foot.appendChild(mtBtn);
+    actions.appendChild(mtBtn);
   }
 
+  const copyAll = document.createElement("button");
+  copyAll.type = "button";
+  copyAll.className = "btn touch-44";
+  copyAll.dataset.variant = "ghost";
+  copyAll.dataset.size = "sm";
+  copyAll.innerHTML = `<i data-lucide="copy" aria-hidden="true"></i>답변 복사`;
+  copyAll.addEventListener("click", () => copyText(wrapper.innerText.trim(), "답변 전체를 복사했습니다."));
+  actions.appendChild(copyAll);
+
+  foot.appendChild(actions);
   card.appendChild(foot);
   row.appendChild(card);
   $("#chat-stream").appendChild(row);
-  if (window.lucide) window.lucide.createIcons();
+  refreshIcons();
+  announce(blocked ? `보안 가드레일이 요청을 차단했습니다. ${latency} 소요.` : `에이전트 응답이 도착했습니다. ${latency} 소요.`);
   scrollToBottom();
 }
 
 function appendErrorCard(message) {
   const row = document.createElement("div");
-  row.className = "max-w-3xl mx-auto msg-enter";
+  row.className = "mx-auto max-w-3xl";
   const box = document.createElement("div");
-  box.className = "rounded-2xl border border-coral-200 bg-coral-50 px-4 py-3 text-xs font-semibold text-coral-600";
-  box.textContent = `요청 처리 오류: ${message}`;
+  box.className = "alert";
+  box.dataset.variant = "destructive";
+  box.setAttribute("role", "alert");
+  box.innerHTML = `<i data-lucide="circle-alert" aria-hidden="true"></i><h3>요청을 처리하지 못했습니다</h3><section></section>`;
+  box.querySelector("section").textContent = `요청 처리 오류: ${message}`;
   row.appendChild(box);
   $("#chat-stream").appendChild(row);
+  refreshIcons();
   scrollToBottom();
 }
 
@@ -448,6 +504,8 @@ async function sendPrompt(promptText) {
 }
 
 /* ---------- 5. Instant Silson Simulator + Chart.js ---------- */
+const cssVar = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+
 function renderSilsonSimulator() {
   const cost = Number($("#sim-cost").value);
   const sessions = Number($("#sim-sessions").value);
@@ -470,86 +528,67 @@ function renderSilsonSimulator() {
     isExemptSpecialCase: exempt,
   });
 
-  const card = $("#sim-verdict-card");
-  const badge = $("#sim-verdict-badge");
-  const tierBadge = $("#sim-tier-badge");
-  const netVal = $("#sim-net-val");
-  const payoutVal = $("#sim-payout-val");
-  const extraVal = $("#sim-extra-val");
-  const splitNote = $("#sim-split-note");
+  const VERDICTS = {
+    SKIP_CLAIM: { tone: "negative", label: "자비 부담 유리 (할증 역전)" },
+    EXEMPT_CLAIM: { tone: "info", label: "할증 제외 · 청구 유리" },
+    NO_PAYOUT_BELOW_DEDUCTIBLE: { tone: "neutral", label: "자기부담금 미만 (수령 0원)" },
+  };
+  const verdict = VERDICTS[r.decision] || { tone: "positive", label: "실손 청구 유리" };
+  $("#sim-verdict-card").dataset.tone = verdict.tone;
+  $("#sim-verdict-badge").innerHTML = `<span class="tone-dot" aria-hidden="true"></span>${verdict.label}`;
 
-  if (r.decision === "SKIP_CLAIM") {
-    card.className = "rounded-xl border border-coral-200 bg-coral-50 text-coral-600 p-3.5 space-y-2";
-    badge.className = "text-xs font-bold px-2 py-0.5 rounded-full bg-coral-600 text-white";
-    badge.textContent = "자비 부담 유리 (할증 역전)";
-  } else if (r.decision === "EXEMPT_CLAIM") {
-    card.className = "rounded-xl border border-trust-700/25 bg-trust-50 text-trust-700 p-3.5 space-y-2";
-    badge.className = "text-xs font-bold px-2 py-0.5 rounded-full bg-trust-700 text-white";
-    badge.textContent = "할증 제외 · 청구 유리";
-  } else if (r.decision === "NO_PAYOUT_BELOW_DEDUCTIBLE") {
-    card.className = "rounded-xl border border-line bg-canvas text-muted p-3.5 space-y-2";
-    badge.className = "text-xs font-bold px-2 py-0.5 rounded-full bg-slate-500 text-white";
-    badge.textContent = "자기부담금 미만 (수령 0원)";
-  } else {
-    card.className = "rounded-xl border border-teal-100 bg-teal-50 text-teal-800 p-3.5 space-y-2";
-    badge.className = "text-xs font-bold px-2 py-0.5 rounded-full bg-teal-700 text-white";
-    badge.textContent = "실손 청구 유리";
-  }
-
-  tierBadge.textContent =
+  $("#sim-tier-badge").textContent =
     r.tierBefore && r.tierAfter
       ? `${r.tierBefore.tier}등급 → ${r.tierAfter.tier}등급`
       : `${r.generation}세대 (비급여 할증 없음)`;
-  netVal.textContent = fmtSignedKrw(r.netBenefitKrw);
-  payoutVal.textContent = fmtKrw(r.expectedPayoutKrw);
-  extraVal.textContent = fmtKrw(r.nextYearExtraPremiumKrw);
+  $("#sim-net-val").textContent = fmtSignedKrw(r.netBenefitKrw);
+  $("#sim-payout-val").textContent = fmtKrw(r.expectedPayoutKrw);
+  $("#sim-extra-val").textContent = fmtKrw(r.nextYearExtraPremiumKrw);
 
+  const splitNote = $("#sim-split-note");
   if (r.splitStrategy && r.splitStrategy.gainVsFullClaimKrw > 0) {
     splitNote.classList.remove("hidden");
-    splitNote.textContent = `최적 분할청구: ${r.splitStrategy.recommendedClaimSessions}회만 청구 시 ${fmtSignedKrw(
+    splitNote.textContent = `최적 분할청구: ${r.splitStrategy.recommendedClaimSessions}회만 청구하면 ${fmtSignedKrw(
       r.splitStrategy.optimalNetBenefitKrw,
-    )} (전액 대비 +${fmtKrw(r.splitStrategy.gainVsFullClaimKrw)} 절약!)`;
+    )} (전액 청구보다 ${fmtKrw(r.splitStrategy.gainVsFullClaimKrw)} 유리)`;
   } else {
     splitNote.classList.add("hidden");
   }
 
-  // Update Chart.js
   const ctx = $("#sim-chart")?.getContext("2d");
   if (!ctx || typeof Chart === "undefined") return;
   const chartData = [r.ytdBeforeKrw / 10000, r.ytdAfterKrw / 10000, 100, 150, 300];
-  const barColors = [
-    "#64748B",
-    r.decision === "SKIP_CLAIM" ? "#C83E3B" : "#0D6E6E",
-    "#E2E8F0",
-    "#CBD5E1",
-    "#94A3B8",
-  ];
+  const afterColor = r.decision === "SKIP_CLAIM" ? cssVar("--negative") : cssVar("--primary");
+  const barColors = [cssVar("--chart-1"), afterColor, cssVar("--chart-3"), cssVar("--chart-4"), cssVar("--chart-5")];
   if (!state.simChart) {
+    const muted = cssVar("--muted-foreground");
+    const grid = cssVar("--border");
     state.simChart = new Chart(ctx, {
       type: "bar",
       data: {
         labels: ["청구 전", "청구 후", "3등급(100만)", "4등급(150만)", "5등급(300만)"],
-        datasets: [
-          {
-            data: chartData,
-            backgroundColor: barColors,
-            borderRadius: 6,
-            barPercentage: 0.65,
-          },
-        ],
+        datasets: [{ data: chartData, backgroundColor: barColors, borderRadius: 4, barPercentage: 0.62 }],
       },
       options: {
         responsive: true,
         maintainAspectRatio: false,
+        animation: { duration: 180 },
         plugins: {
           legend: { display: false },
-          tooltip: {
-            callbacks: { label: (c) => `${Math.round(c.raw).toLocaleString()}만 원` },
-          },
+          tooltip: { callbacks: { label: (c) => `${Math.round(c.raw).toLocaleString()}만 원` } },
         },
         scales: {
-          y: { beginAtZero: true, ticks: { font: { size: 10 }, callback: (v) => `${v}만` } },
-          x: { ticks: { font: { size: 10 } }, grid: { display: false } },
+          y: {
+            beginAtZero: true,
+            border: { display: false },
+            grid: { color: grid },
+            ticks: { color: muted, font: { size: 11, family: "Pretendard Variable" }, callback: (v) => `${v}만` },
+          },
+          x: {
+            grid: { display: false },
+            border: { color: grid },
+            ticks: { color: muted, font: { size: 11, family: "Pretendard Variable" } },
+          },
         },
       },
     });
@@ -569,7 +608,7 @@ async function loadCatalog() {
     renderCategoryPills();
     renderCatalogList();
   } catch {
-    $("#catalog-meta").textContent = "카탈로그 로딩에 실패했습니다.";
+    $("#catalog-meta").textContent = "카탈로그를 불러오지 못했습니다. 새로고침해 주세요.";
   }
 }
 
@@ -579,10 +618,8 @@ function renderCategoryPills() {
   (state.catalog?.categories || ["전체"]).forEach((cat) => {
     const b = document.createElement("button");
     b.type = "button";
-    const active = cat === state.selectedCategory;
-    b.className = `px-2 py-1 rounded-md text-[11px] font-semibold border transition-colors ${
-      active ? "bg-teal-700 text-white border-teal-700" : "bg-white text-muted border-line hover:text-ink"
-    }`;
+    b.className = "chip";
+    b.setAttribute("aria-pressed", String(cat === state.selectedCategory));
     b.textContent = cat;
     b.addEventListener("click", () => {
       state.selectedCategory = cat;
@@ -606,52 +643,70 @@ function renderCatalogList() {
   const list = $("#catalog-results");
   list.innerHTML = "";
   if (!items.length) {
-    list.innerHTML = `<p class="text-xs text-muted text-center py-8">일치하는 비급여 코드가 없습니다.</p>`;
+    list.innerHTML = `
+      <div class="flex flex-col items-center gap-2 py-12 text-center">
+        <i data-lucide="search-x" class="size-5 text-muted-foreground" aria-hidden="true"></i>
+        <p class="text-[13px] text-muted-foreground">일치하는 비급여 항목이 없습니다. 다른 이름이나 코드로 검색해 보세요.</p>
+      </div>`;
+    refreshIcons();
     return;
   }
 
+  const count = document.createElement("p");
+  count.className = "mb-2 text-[12px] text-muted-foreground tabular";
+  count.textContent = items.length > 30 ? `${items.length.toLocaleString()}개 중 30개 표시` : `${items.length}개 항목`;
+  list.appendChild(count);
+
+  const ul = document.createElement("ul");
+  ul.className = "list";
   items.slice(0, 30).forEach((it) => {
-    const card = document.createElement("div");
-    card.className = "rounded-xl border border-line bg-white p-3 space-y-1.5 hover:border-teal-700/60 transition-colors";
-    card.innerHTML = `
-      <div class="flex items-start justify-between gap-2">
-        <div class="min-w-0">
-          <div class="text-xs font-bold text-ink truncate" title="${it.nm}">${it.nm}</div>
-          <div class="text-[10.5px] text-muted tabular">${it.cd} · ${it.cat}</div>
-        </div>
-        <button type="button" class="ask-cat-btn shrink-0 text-[11px] font-bold text-teal-700 bg-teal-50 hover:bg-teal-100 px-2 py-1 rounded-lg">
-          질문 넣기
-        </button>
+    const li = document.createElement("li");
+    li.className = "list-row items-start gap-2 py-2.5";
+    li.innerHTML = `
+      <div class="min-w-0 flex-1">
+        <p class="truncate text-[13px] font-medium" data-field="nm"></p>
+        <p class="text-[12px] text-muted-foreground tabular" data-field="meta"></p>
       </div>
-      <div class="grid grid-cols-3 gap-1.5 pt-1 text-[11px] tabular text-muted">
-        <div>최저 <strong class="text-ink">${it.min ? fmtKrw(it.min) : "-"}</strong></div>
-        <div>평균 <strong class="text-teal-800">${it.avg ? fmtKrw(it.avg) : "-"}</strong></div>
-        <div>최고 <strong class="text-ink">${it.max ? fmtKrw(it.max) : "-"}</strong></div>
+      <div class="shrink-0 text-right tabular">
+        <p class="text-[13px] font-semibold" data-field="avg"></p>
+        <p class="text-[11.5px] text-muted-foreground" data-field="range"></p>
       </div>
+      <button type="button" class="btn touch-44 ask-cat-btn shrink-0" data-variant="ghost" data-size="icon-sm">
+        <i data-lucide="message-square-plus" aria-hidden="true"></i>
+      </button>
     `;
-    card.querySelector(".ask-cat-btn").addEventListener("click", () => {
+    li.querySelector('[data-field="nm"]').textContent = it.nm;
+    li.querySelector('[data-field="nm"]').title = it.nm;
+    li.querySelector('[data-field="meta"]').textContent = `${it.cd} · ${it.cat}`;
+    li.querySelector('[data-field="avg"]').textContent = it.avg ? `평균 ${fmtKrw(it.avg)}` : "평균 -";
+    li.querySelector('[data-field="range"]').textContent =
+      it.min && it.max ? `${fmtKrw(it.min)} ~ ${fmtKrw(it.max)}` : "";
+    const askBtn = li.querySelector(".ask-cat-btn");
+    askBtn.setAttribute("aria-label", `${it.nm} 질문 입력창에 넣기`);
+    askBtn.title = "질문 넣기";
+    askBtn.addEventListener("click", () => {
       const prompt = `${it.q || it.nm} 전국 평균 시세와 주요 지역 합리적인 병원 비교, 4세대 실손 청구 시 유의사항을 알려줘.`;
       $("#chat-input").value = prompt;
       updateCharCount();
       switchMobilePane("chat");
       $("#chat-input").focus();
-      showToast("질문 입력창에 반영했습니다. 전송을 눌러 실행하세요!");
+      showToast("질문 입력창에 넣었습니다. 전송을 눌러 실행하세요.");
     });
-    list.appendChild(card);
+    ul.appendChild(li);
   });
+  list.appendChild(ul);
+  refreshIcons();
 }
 
 /* ---------- 7. Tabs, Mobile Navigation & Input Events ---------- */
-function switchLeftTab(tabName) {
+function switchLeftTab(tabName, focus = false) {
   $$(".left-tab-btn").forEach((b) => {
     const active = b.dataset.leftTab === tabName;
     b.setAttribute("aria-selected", String(active));
-    b.className = active
-      ? "left-tab-btn py-2 px-2 rounded-lg text-xs font-bold bg-white text-teal-800 shadow-sm border border-line"
-      : "left-tab-btn py-2 px-2 rounded-lg text-xs font-semibold text-muted hover:text-ink border border-transparent";
+    b.tabIndex = active ? 0 : -1;
+    if (active && focus) b.focus();
   });
-  $$(".left-panel").forEach((p) => p.classList.add("hidden"));
-  $(`#panel-${tabName}`)?.classList.remove("hidden");
+  $$(".left-panel").forEach((p) => (p.hidden = p.id !== `panel-${tabName}`));
   if (tabName === "silson") renderSilsonSimulator();
 }
 
@@ -659,56 +714,60 @@ function switchMobilePane(pane) {
   if (window.innerWidth >= 1024) return;
   const left = $("#left-pane");
   const right = $("#right-pane");
-  const btnChat = $("#mob-tab-chat");
-  const btnTools = $("#mob-tab-tools");
-  if (pane === "tools") {
-    left.classList.remove("hidden");
-    left.classList.add("flex", "h-[calc(100vh-6.2rem)]");
-    right.classList.add("hidden");
-    btnTools.className = "py-2.5 text-teal-700 border-b-2 border-teal-700";
-    btnChat.className = "py-2.5 text-muted border-b-2 border-transparent";
-  } else {
-    left.classList.add("hidden");
-    left.classList.remove("flex", "h-[calc(100vh-6.2rem)]");
-    right.classList.remove("hidden");
-    btnChat.className = "py-2.5 text-teal-700 border-b-2 border-teal-700";
-    btnTools.className = "py-2.5 text-muted border-b-2 border-transparent";
-  }
+  const showTools = pane === "tools";
+  left.classList.toggle("hidden", !showTools);
+  left.classList.toggle("flex", showTools);
+  right.hidden = showTools;
+  $("#mob-tab-tools").setAttribute("aria-pressed", String(showTools));
+  $("#mob-tab-chat").setAttribute("aria-pressed", String(!showTools));
 }
 
 function updateCharCount() {
   const val = $("#chat-input").value;
   $("#char-count").textContent = `${val.length.toLocaleString()} / 1,500`;
   const hasRrn = /\b\d{6}-?[1-4]\d{6}\b/.test(val);
-  $("#pii-warning").classList.toggle("hidden", !hasRrn);
+  $("#pii-warning").hidden = !hasRrn;
 }
 
 /* ---------- 8. Boot ---------- */
 function init() {
-  if (window.lucide) window.lucide.createIcons();
+  refreshIcons();
   checkHealth();
   renderScenarios();
   renderSilsonSimulator();
   loadCatalog();
 
-  $$(".left-tab-btn").forEach((b) => b.addEventListener("click", () => switchLeftTab(b.dataset.leftTab)));
+  // Left tabs (WAI-ARIA tabs pattern: click + arrow keys)
+  const tabs = $$(".left-tab-btn");
+  tabs.forEach((b, i) => {
+    b.addEventListener("click", () => switchLeftTab(b.dataset.leftTab));
+    b.addEventListener("keydown", (e) => {
+      const keys = { ArrowRight: 1, ArrowLeft: -1, Home: "first", End: "last" };
+      if (!(e.key in keys)) return;
+      e.preventDefault();
+      const next =
+        keys[e.key] === "first" ? 0 : keys[e.key] === "last" ? tabs.length - 1 : (i + keys[e.key] + tabs.length) % tabs.length;
+      switchLeftTab(tabs[next].dataset.leftTab, true);
+    });
+  });
+
   $$("[data-quick-scenario]").forEach((b) =>
     b.addEventListener("click", () => runScenarioByIndex(Number(b.dataset.quickScenario))),
   );
   $("#mob-tab-chat").addEventListener("click", () => switchMobilePane("chat"));
   $("#mob-tab-tools").addEventListener("click", () => switchMobilePane("tools"));
   $("#btn-reset-session").addEventListener("click", () => resetSession(true));
+  window.addEventListener("resize", () => {
+    if (window.innerWidth >= 1024) {
+      $("#right-pane").hidden = false;
+    }
+  });
 
   // Silson simulator controls
   $$(".sim-gen-btn").forEach((b) =>
     b.addEventListener("click", () => {
       state.simGen = Number(b.dataset.gen);
-      $$(".sim-gen-btn").forEach((x) => {
-        const active = Number(x.dataset.gen) === state.simGen;
-        x.className = active
-          ? "sim-gen-btn py-1.5 rounded-lg text-xs font-bold border border-teal-700 bg-teal-50 text-teal-800"
-          : "sim-gen-btn py-1.5 rounded-lg text-xs font-semibold border border-line bg-white text-muted";
-      });
+      $$(".sim-gen-btn").forEach((x) => x.setAttribute("aria-pressed", String(Number(x.dataset.gen) === state.simGen)));
       renderSilsonSimulator();
     }),
   );

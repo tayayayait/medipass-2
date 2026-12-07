@@ -9,6 +9,13 @@
   },
   "scripts": {
     "test": "node --test tests/run.test.mjs",
-    "dev:local": "node dev_server.mjs"
+    "dev:local": "node dev_server.mjs",
+    "build:css": "tailwindcss -i ./src/styles.css -o ./public/styles.css --minify",
+    "watch:css": "tailwindcss -i ./src/styles.css -o ./public/styles.css --watch"
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "^4.3.5",
+    "basecoat-css": "^1.4.1",
+    "tailwindcss": "^4.3.5"
   }
 }
