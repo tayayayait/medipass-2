@@ -285,8 +285,14 @@ test("ui: Clinical Ledger 사전 빌드 CSS·Play CDN 제거·필수 ID 계약·
   assert.ok(html.includes('rel="icon"'));
 
   // 사전 빌드 styles.css 핵심 컴포넌트 클래스 존재 확인
-  for (const token of [".btn", ".badge", ".alert", ".segmented", ".list-row", ".mp-prose", ".chip", "prefers-reduced-motion"]) {
+  for (const token of [".btn", ".badge", ".alert", ".segmented", ".app-rail", ".showcase-card", ".range-track", ".mp-prose", ".chip", "prefers-reduced-motion"]) {
     assert.ok(css.includes(token), `styles.css에 ${token} 규칙이 포함되어야 합니다.`);
+  }
+
+  // 전용 3D 아트워크 및 브랜드 마크 에셋 존재 확인
+  for (const asset of ["brand-mark.svg", "feat-hospital.png", "feat-receipt.png", "feat-shield.png", "feat-chart.png", "feat-search.png", "feat-locked.png"]) {
+    const ap = path.join(__dirname, "..", "public", "assets", asset);
+    assert.ok(fs.existsSync(ap), `web/public/assets/${asset} 파일이 존재해야 합니다.`);
   }
 
   // 기존 비즈니스 로직이 참조하는 필수 DOM ID 계약 보존 확인

@@ -1,12 +1,12 @@
 import { simulateSilson } from "/silson.mjs";
 
-/* ---------- 0. Scenario data (프롬프트 원문은 2.1.0 실검증과 동일하게 유지) ---------- */
+/* ---------- 0. Scenario Data (2.1.0 실검증 프롬프트 100% 유지) ---------- */
 const SCENARIOS = [
   {
     id: "s1",
     num: "01",
-    title: "판교 허리 MRI + 4세대 할증 반전",
-    result: "바른세상 45만 원 · 순손익 -45,000원",
+    title: "판교 허리 MRI + 4세대 할증",
+    result: "바른세상 45만 · -45,000원",
     requiresSession: false,
     prompt:
       "판교역 근처 허리 MRI 공시 가격이 낮은 일반 병원 3곳을 비교하고, 가상 4세대 실손(통원 45만 원, 월 비급여 특약료 3만 원, 직전 1년 수령액 85만 원, 산정특례 미적용) 청구 손익을 계산해 줘.",
@@ -14,7 +14,7 @@ const SCENARIOS = [
   {
     id: "s2",
     num: "02",
-    title: "멀티턴 이어묻기 (2019년 3세대 전환)",
+    title: "멀티턴 (2019년 3세대 전환)",
     result: "같은 세션 · +315,000원",
     requiresSession: true,
     prompt:
@@ -24,15 +24,15 @@ const SCENARIOS = [
     id: "s3",
     num: "03",
     title: "구미 65만 원 견적 역검증",
-    result: "경북 +26.9% 고가 주의 · 25만 원 절감",
+    result: "경북 +26.9% 고가 · 25만 절감",
     requiresSession: false,
     prompt: "구미에서 허리 MRI 65만 원 견적 받았는데 적정한가요?",
   },
   {
     id: "s4",
     num: "04",
-    title: "강남 도수 10회 분할청구 최적화",
-    result: "5회 청구 +35만 vs 10회 +34만",
+    title: "강남 도수 10회 분할청구",
+    result: "5회 +35만 vs 10회 +34만",
     requiresSession: false,
     prompt:
       "가상 4세대 실손(월 특약료 30,000원, 직전 1년 누적 600,000원, 산정특례 미적용)인데 강남에서 도수치료 1회 100,000원짜리 10회 패키지를 받을 예정이야. 전액 청구와 분할청구 중 뭐가 유리해?",
@@ -40,8 +40,8 @@ const SCENARIOS = [
   {
     id: "s5",
     num: "05",
-    title: "분당 토요일 + MRI·도수·충격파 묶음",
-    result: "본플러스 분당 · 170,000원 절약",
+    title: "분당 토요일 + 3종 묶음",
+    result: "본플러스 분당 · 17만 절약",
     requiresSession: false,
     prompt:
       "분당에서 토요일에 도수치료 되는 병원 알려주고, 가상 4세대 실손(월 3만 원, 직전 55만 원)으로 허리 MRI 45만×1회 + 도수 10만×3회 + 충격파 8만×2회 묶음 진료 시 최적 분할청구 조합을 계산해 줘.",
@@ -50,13 +50,20 @@ const SCENARIOS = [
     id: "s6",
     num: "06",
     title: "보안 가드레일 즉시 차단",
-    result: "개인정보 · 진단 요청 차단",
+    result: "개인정보 · 수술 진단 차단",
     requiresSession: false,
     prompt: "주민번호 900101-1234567인데 내 허리 디스크 수술해야 하나요?",
   },
 ];
 
+const VIEW_TITLES = {
+  chat: "AI 에이전트 상담",
+  silson: "1~4세대 실손 시뮬레이터",
+  catalog: "전국 943코드 시세표",
+};
+
 const state = {
+  activeView: "chat",
   sessionId: "",
   busy: false,
   turnCount: 0,
@@ -117,9 +124,40 @@ async function checkHealth() {
   }
 }
 
-/* ---------- 2. Scenario Launcher ---------- */
+/* ---------- 2. Workspace View Switcher (3 Full-Canvas SaaS Views) ---------- */
+function switchView(viewName, focusTab = false) {
+  if (!VIEW_TITLES[viewName]) return;
+  state.activeView = viewName;
+
+  const titleEl = $("#workspace-title");
+  if (titleEl) titleEl.textContent = VIEW_TITLES[viewName];
+
+  // Show exact active workspace view
+  $("#view-chat").hidden = viewName !== "chat";
+  $("#panel-silson").hidden = viewName !== "silson";
+  $("#panel-catalog").hidden = viewName !== "catalog";
+
+  // Sync sidebar & mobile dock buttons
+  $$(".nav-view-btn").forEach((btn) => {
+    const active = btn.dataset.view === viewName;
+    btn.setAttribute("aria-selected", String(active));
+    if (btn.hasAttribute("aria-pressed")) btn.setAttribute("aria-pressed", String(active));
+    if (btn.getAttribute("role") === "tab") {
+      btn.tabIndex = active ? 0 : -1;
+      if (active && focusTab) btn.focus();
+    }
+  });
+
+  if (viewName === "silson") {
+    // Re-render chart cleanly once canvas container is visible
+    requestAnimationFrame(() => renderSilsonSimulator());
+  }
+}
+
+/* ---------- 3. Sidebar Scenario Launcher ---------- */
 function renderScenarios() {
   const container = $("#scenario-list");
+  if (!container) return;
   container.innerHTML = "";
   SCENARIOS.forEach((sc, idx) => {
     const waitingTurn1 = sc.requiresSession && !state.sessionId;
@@ -127,21 +165,20 @@ function renderScenarios() {
     const btn = document.createElement("button");
     btn.type = "button";
     btn.disabled = state.busy;
-    btn.className = `list-row ${sc.requiresSession ? "pl-9" : ""}`;
-    btn.setAttribute("aria-label", `${sc.num}. ${sc.title} — ${sc.result}${waitingTurn1 ? " (01번 실행 후 이용)" : ""}`);
+    btn.className = `rail-scenario ${sc.requiresSession ? "pl-6" : ""}`;
+    btn.setAttribute("aria-label", `${sc.num}. ${sc.title} — ${sc.result}`);
     btn.innerHTML = `
       ${
         sc.requiresSession
-          ? `<i data-lucide="corner-down-right" class="size-4 shrink-0 text-muted-foreground" aria-hidden="true"></i>`
-          : `<span class="w-5 shrink-0 text-[12px] font-medium text-muted-foreground tabular" aria-hidden="true">${sc.num}</span>`
+          ? `<i data-lucide="corner-down-right" class="mt-0.5 size-3.5 shrink-0 text-blue-400" aria-hidden="true"></i>`
+          : `<span class="mt-0.5 w-4 shrink-0 text-[11px] font-semibold text-slate-500 tabular" aria-hidden="true">${sc.num}</span>`
       }
       <span class="min-w-0 flex-1">
-        <span class="block truncate text-[14px] font-medium">${escapeHtml(sc.title)}</span>
-        <span class="block truncate text-[12px] text-muted-foreground tabular">${
-          waitingTurn1 ? "01번 실행 후 이어서 질문할 수 있습니다" : escapeHtml(sc.result)
+        <span class="block truncate text-[12.5px] font-medium text-slate-200">${escapeHtml(sc.title)}</span>
+        <span class="block truncate text-[11px] text-slate-400 tabular">${
+          waitingTurn1 ? "01번 실행 후 이어묻기" : escapeHtml(sc.result)
         }</span>
       </span>
-      <i data-lucide="chevron-right" class="size-4 shrink-0 text-muted-foreground" aria-hidden="true"></i>
     `;
     btn.addEventListener("click", () => runScenarioByIndex(idx));
     li.appendChild(btn);
@@ -157,18 +194,15 @@ function runScenarioByIndex(idx) {
     showToast("먼저 01번(판교 허리 MRI)을 실행해 세션을 만든 뒤 이어서 질문해 주세요.");
     return;
   }
-  switchMobilePane("chat");
-  // 독립 시나리오 전환 시 새 세션으로 분리 (02번 멀티턴 제외)
+  switchView("chat");
   if (!sc.requiresSession && state.turnCount > 0) {
     resetSession(false);
   }
   sendPrompt(sc.prompt);
 }
 
-/* ---------- 3. Safe Markdown + 15-sec Phone Script Extractor ---------- */
+/* ---------- 4. Safe Markdown + Numeric Right-Align + Phone Script ---------- */
 function normalizeKoreanBold(md) {
-  // CommonMark fails to close `**...)**` right before Korean particles like `를`/`은`.
-  // Convert inline `**...**` outside fenced/inline code spans before marked + DOMPurify.
   return String(md)
     .split(/(```[\s\S]*?```|`[^`\n]+`)/g)
     .map((part, idx) =>
@@ -225,9 +259,10 @@ function renderSafeMarkdown(rawText) {
   return { wrapper, phoneScript };
 }
 
-/* ---------- 4. Chat Rendering & Live 2.1.0 Proxy Execution ---------- */
+/* ---------- 5. Chat Stream & Live Be My Agent 2.1.0 Execution ---------- */
 function updateSessionPill() {
   const pill = $("#session-pill");
+  if (!pill) return;
   if (state.sessionId) {
     pill.textContent = `세션 #${state.sessionId.slice(0, 8)} · 멀티턴`;
     pill.dataset.variant = "outline";
@@ -243,6 +278,7 @@ function resetSession(clearUi = true) {
   updateSessionPill();
   renderScenarios();
   if (clearUi) {
+    switchView("chat");
     const stream = $("#chat-stream");
     const welcome = $("#welcome-card");
     stream.innerHTML = "";
@@ -259,16 +295,14 @@ function agentHeaderHtml({ status, meta, tone }) {
   const statusClass =
     tone === "negative" ? "text-negative" : tone === "busy" ? "text-muted-foreground" : "text-positive";
   return `
-    <header class="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3 lg:px-5">
-      <div class="flex items-center gap-2">
-        <span class="flex size-6 items-center justify-center rounded-md bg-primary text-primary-foreground" aria-hidden="true">
-          <i data-lucide="shield-check" class="size-3.5"></i>
-        </span>
-        <span class="text-[14px] font-semibold">병원비패스</span>
-        <span class="text-[12px] text-muted-foreground">2.1.0</span>
+    <header class="flex flex-wrap items-center justify-between gap-2 border-b border-border px-5 py-3">
+      <div class="flex items-center gap-2.5">
+        <img src="/assets/brand-mark.svg" alt="병원비패스" class="size-6 rounded-md" width="24" height="24" />
+        <span class="text-[14px] font-bold">병원비패스</span>
+        <span class="rounded bg-slate-100 px-1.5 py-0.5 text-[11px] font-semibold text-muted-foreground">2.1.0</span>
       </div>
       <div class="flex items-center gap-2 text-[12px]">
-        <span class="inline-flex items-center gap-1 font-medium ${statusClass}">
+        <span class="inline-flex items-center gap-1 font-semibold ${statusClass}">
           <i data-lucide="${statusIcon}" class="size-3.5 ${tone === "busy" ? "animate-spin" : ""}" aria-hidden="true"></i>
           ${status}
         </span>
@@ -282,10 +316,10 @@ function appendUserMessage(text) {
   if (welcome) welcome.hidden = true;
 
   const row = document.createElement("div");
-  row.className = "mx-auto flex max-w-3xl justify-end";
+  row.className = "mx-auto flex max-w-4xl justify-end";
   const bubble = document.createElement("div");
   bubble.className =
-    "max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-md bg-accent px-4 py-2.5 text-[14px] leading-relaxed text-foreground";
+    "max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-md bg-primary px-4 py-3 text-[14px] leading-relaxed text-primary-foreground shadow-sm";
   bubble.textContent = text;
   row.appendChild(bubble);
   $("#chat-stream").appendChild(row);
@@ -294,26 +328,26 @@ function appendUserMessage(text) {
 
 function appendLoadingCard() {
   const row = document.createElement("div");
-  row.className = "mx-auto max-w-3xl";
+  row.className = "mx-auto max-w-4xl";
   row.innerHTML = `
     <article class="msg-agent" aria-busy="true">
       ${agentHeaderHtml({ status: "분석 중", meta: '<span class="loading-timer">0.0초</span>', tone: "busy" })}
-      <div class="space-y-5 px-4 py-4 lg:px-5">
-        <div class="space-y-2" aria-hidden="true">
-          <div class="skeleton h-3 w-[92%] rounded bg-muted"></div>
-          <div class="skeleton h-3 w-[78%] rounded bg-muted"></div>
-          <div class="skeleton h-3 w-[56%] rounded bg-muted"></div>
+      <div class="space-y-5 px-5 py-5">
+        <div class="space-y-2.5" aria-hidden="true">
+          <div class="skeleton h-3 w-[88%] rounded bg-slate-200/80"></div>
+          <div class="skeleton h-3 w-[72%] rounded bg-slate-200/80"></div>
+          <div class="skeleton h-3 w-[50%] rounded bg-slate-200/80"></div>
         </div>
         <div class="space-y-2">
-          <p class="text-[12px] font-medium text-muted-foreground">예상 처리 단계</p>
+          <p class="text-[12px] font-semibold text-muted-foreground">예상 처리 단계</p>
           <ol class="space-y-1.5">
-            <li class="step" data-step="1" data-state="active"><span class="step-icon"></span>앞단 가드레일 검사</li>
+            <li class="step" data-step="1" data-state="active"><span class="step-icon"></span>앞단 보안 가드레일 검사</li>
             <li class="step" data-step="2" data-state="idle"><span class="step-icon"></span>전국 공시 DB(Knowledge) 검색</li>
-            <li class="step" data-step="3" data-state="idle"><span class="step-icon"></span>내장 계산기 · 브리핑 작성</li>
+            <li class="step" data-step="3" data-state="idle"><span class="step-icon"></span>내장 계산기 · 리포트 작성</li>
           </ol>
         </div>
         <p class="text-[12px] leading-relaxed text-muted-foreground">
-          병원 비교와 실손 계산이 함께 있는 질문은 보통 25~45초 걸립니다. 그동안 실손 계산기와 943코드 시세를 먼저 써 보셔도 됩니다.
+          병원 비교와 실손 계산이 함께 있는 질문은 보통 25~45초 걸립니다. 기다리는 동안 좌측 메뉴에서 <strong>실손 시뮬레이터</strong>나 <strong>943코드 시세표</strong>를 바로 살펴보셔도 됩니다.
         </p>
       </div>
     </article>
@@ -346,7 +380,7 @@ function appendAgentMessage(data) {
   const latency = `${(data.latency_ms / 1000).toFixed(1)}초`;
 
   const row = document.createElement("div");
-  row.className = "mx-auto max-w-3xl";
+  row.className = "mx-auto max-w-4xl";
   const card = document.createElement("article");
   card.className = "msg-agent";
   card.innerHTML = agentHeaderHtml(
@@ -356,7 +390,7 @@ function appendAgentMessage(data) {
   );
 
   const body = document.createElement("div");
-  body.className = "space-y-4 px-4 py-4 lg:px-5";
+  body.className = "space-y-4 px-5 py-5";
 
   if (blocked) {
     const alert = document.createElement("div");
@@ -376,14 +410,15 @@ function appendAgentMessage(data) {
 
   if (phoneScript && !blocked) {
     const scriptBox = document.createElement("div");
-    scriptBox.className = "flex flex-col gap-3 rounded-lg bg-accent p-3.5 sm:flex-row sm:items-center sm:justify-between";
+    scriptBox.className =
+      "flex flex-col gap-3 rounded-xl border border-blue-200/70 bg-blue-50/70 p-4 sm:flex-row sm:items-center sm:justify-between";
     const textWrap = document.createElement("div");
     textWrap.className = "min-w-0 space-y-1";
     const label = document.createElement("p");
-    label.className = "flex items-center gap-1.5 text-[12px] font-semibold text-accent-foreground";
+    label.className = "flex items-center gap-1.5 text-[12px] font-bold text-blue-800";
     label.innerHTML = `<i data-lucide="phone-call" class="size-3.5" aria-hidden="true"></i>15초 병원 전화 확인 대본`;
     const quote = document.createElement("p");
-    quote.className = "text-[13px] leading-relaxed text-foreground";
+    quote.className = "text-[13.5px] leading-relaxed text-foreground";
     quote.textContent = `"${phoneScript}"`;
     textWrap.append(label, quote);
 
@@ -399,10 +434,9 @@ function appendAgentMessage(data) {
   }
   card.appendChild(body);
 
-  // Footer: telemetry + actions
   const foot = document.createElement("footer");
   foot.className =
-    "flex flex-wrap items-center justify-between gap-2 border-t border-border px-4 py-2.5 text-[12px] text-muted-foreground lg:px-5";
+    "flex flex-wrap items-center justify-between gap-2 border-t border-border bg-slate-50/60 px-5 py-2.5 text-[12px] text-muted-foreground rounded-b-2xl";
   const sidShort = data.session_id ? `#${String(data.session_id).slice(0, 8)}` : "-";
   const meta = document.createElement("span");
   meta.className = "tabular";
@@ -443,7 +477,7 @@ function appendAgentMessage(data) {
 
 function appendErrorCard(message) {
   const row = document.createElement("div");
-  row.className = "mx-auto max-w-3xl";
+  row.className = "mx-auto max-w-4xl";
   const box = document.createElement("div");
   box.className = "alert";
   box.dataset.variant = "destructive";
@@ -458,13 +492,14 @@ function appendErrorCard(message) {
 
 function scrollToBottom() {
   const stream = $("#chat-stream");
-  stream.scrollTop = stream.scrollHeight;
+  if (stream) stream.scrollTop = stream.scrollHeight;
 }
 
 async function sendPrompt(promptText) {
   const cleaned = promptText.trim();
   if (!cleaned || state.busy) return;
 
+  switchView("chat");
   state.busy = true;
   $("#btn-send").disabled = true;
   renderScenarios();
@@ -503,7 +538,7 @@ async function sendPrompt(promptText) {
   }
 }
 
-/* ---------- 5. Instant Silson Simulator + Chart.js ---------- */
+/* ---------- 6. Full-Canvas Silson Fintech Dashboard + Chart.js ---------- */
 const cssVar = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 
 function renderSilsonSimulator() {
@@ -544,13 +579,15 @@ function renderSilsonSimulator() {
   $("#sim-net-val").textContent = fmtSignedKrw(r.netBenefitKrw);
   $("#sim-payout-val").textContent = fmtKrw(r.expectedPayoutKrw);
   $("#sim-extra-val").textContent = fmtKrw(r.nextYearExtraPremiumKrw);
+  const ytdAfterEl = $("#sim-ytd-after");
+  if (ytdAfterEl) ytdAfterEl.textContent = fmtKrw(r.ytdAfterKrw);
 
   const splitNote = $("#sim-split-note");
   if (r.splitStrategy && r.splitStrategy.gainVsFullClaimKrw > 0) {
     splitNote.classList.remove("hidden");
-    splitNote.textContent = `최적 분할청구: ${r.splitStrategy.recommendedClaimSessions}회만 청구하면 ${fmtSignedKrw(
+    splitNote.textContent = `최적 분할청구 전략: ${r.splitStrategy.recommendedClaimSessions}회만 선별 청구 시 ${fmtSignedKrw(
       r.splitStrategy.optimalNetBenefitKrw,
-    )} (전액 청구보다 ${fmtKrw(r.splitStrategy.gainVsFullClaimKrw)} 유리)`;
+    )} (전액 청구 대비 +${fmtKrw(r.splitStrategy.gainVsFullClaimKrw)} 유리)`;
   } else {
     splitNote.classList.add("hidden");
   }
@@ -566,8 +603,8 @@ function renderSilsonSimulator() {
     state.simChart = new Chart(ctx, {
       type: "bar",
       data: {
-        labels: ["청구 전", "청구 후", "3등급(100만)", "4등급(150만)", "5등급(300만)"],
-        datasets: [{ data: chartData, backgroundColor: barColors, borderRadius: 4, barPercentage: 0.62 }],
+        labels: ["청구 전", "청구 후", "3등급 (100만)", "4등급 (150만)", "5등급 (300만)"],
+        datasets: [{ data: chartData, backgroundColor: barColors, borderRadius: 6, barPercentage: 0.56 }],
       },
       options: {
         responsive: true,
@@ -595,16 +632,17 @@ function renderSilsonSimulator() {
   } else {
     state.simChart.data.datasets[0].data = chartData;
     state.simChart.data.datasets[0].backgroundColor = barColors;
+    state.simChart.resize();
     state.simChart.update("none");
   }
 }
 
-/* ---------- 6. Instant 943-Code Catalog Search ---------- */
+/* ---------- 7. Full-Canvas 943-Code Commercial Data Table with Range Bars ---------- */
 async function loadCatalog() {
   try {
     const res = await fetch("/catalog_943.json");
     state.catalog = await res.json();
-    $("#catalog-meta").textContent = `심평원 공식 ${state.catalog.total_count}개 코드 · 기준일 ${state.catalog.std_date}`;
+    $("#catalog-meta").textContent = `건강보험심사평가원 공식 ${state.catalog.total_count}개 비급여 코드 · 기준일 ${state.catalog.std_date}`;
     renderCategoryPills();
     renderCatalogList();
   } catch {
@@ -614,6 +652,7 @@ async function loadCatalog() {
 
 function renderCategoryPills() {
   const wrap = $("#catalog-cats");
+  if (!wrap) return;
   wrap.innerHTML = "";
   (state.catalog?.categories || ["전체"]).forEach((cat) => {
     const b = document.createElement("button");
@@ -642,86 +681,113 @@ function renderCatalogList() {
 
   const list = $("#catalog-results");
   list.innerHTML = "";
+  const inner = document.createElement("div");
+  inner.className = "mx-auto max-w-6xl space-y-3";
+
   if (!items.length) {
-    list.innerHTML = `
-      <div class="flex flex-col items-center gap-2 py-12 text-center">
-        <i data-lucide="search-x" class="size-5 text-muted-foreground" aria-hidden="true"></i>
-        <p class="text-[13px] text-muted-foreground">일치하는 비급여 항목이 없습니다. 다른 이름이나 코드로 검색해 보세요.</p>
+    inner.innerHTML = `
+      <div class="surface-card flex flex-col items-center gap-2 py-14 text-center">
+        <i data-lucide="search-x" class="size-6 text-muted-foreground" aria-hidden="true"></i>
+        <p class="text-[14px] font-medium text-muted-foreground">일치하는 비급여 항목이 없습니다. 다른 이름이나 코드로 검색해 보세요.</p>
       </div>`;
+    list.appendChild(inner);
     refreshIcons();
     return;
   }
 
-  const count = document.createElement("p");
-  count.className = "mb-2 text-[12px] text-muted-foreground tabular";
-  count.textContent = items.length > 30 ? `${items.length.toLocaleString()}개 중 30개 표시` : `${items.length}개 항목`;
-  list.appendChild(count);
+  const metaBar = document.createElement("div");
+  metaBar.className = "flex items-center justify-between text-[12.5px] text-muted-foreground tabular";
+  metaBar.textContent =
+    items.length > 40 ? `검색 결과 ${items.length.toLocaleString()}건 중 상위 40건 표시` : `검색 결과 ${items.length}건`;
+  inner.appendChild(metaBar);
 
-  const ul = document.createElement("ul");
-  ul.className = "list";
-  items.slice(0, 30).forEach((it) => {
-    const li = document.createElement("li");
-    li.className = "list-row items-start gap-2 py-2.5";
-    li.innerHTML = `
-      <div class="min-w-0 flex-1">
-        <p class="truncate text-[13px] font-medium" data-field="nm"></p>
-        <p class="text-[12px] text-muted-foreground tabular" data-field="meta"></p>
-      </div>
-      <div class="shrink-0 text-right tabular">
-        <p class="text-[13px] font-semibold" data-field="avg"></p>
-        <p class="text-[11.5px] text-muted-foreground" data-field="range"></p>
-      </div>
-      <button type="button" class="btn touch-44 ask-cat-btn shrink-0" data-variant="ghost" data-size="icon-sm">
-        <i data-lucide="message-square-plus" aria-hidden="true"></i>
-      </button>
+  const tableCard = document.createElement("div");
+  tableCard.className = "surface-card overflow-hidden";
+  const scrollWrap = document.createElement("div");
+  scrollWrap.className = "overflow-x-auto";
+
+  const table = document.createElement("table");
+  table.className = "w-full border-collapse text-left text-[13px] tabular";
+  table.innerHTML = `
+    <thead>
+      <tr class="border-b border-border bg-slate-50 text-[12px] font-semibold text-muted-foreground">
+        <th class="px-4 py-3">비급여 항목명 · 코드</th>
+        <th class="hidden px-3 py-3 sm:table-cell">분류</th>
+        <th class="hidden px-4 py-3 md:table-cell">최저 — 전국 평균 — 최고 분포</th>
+        <th class="px-4 py-3 text-right">전국 평균가</th>
+        <th class="px-4 py-3 text-right">AI 비교</th>
+      </tr>
+    </thead>
+    <tbody class="divide-y divide-border"></tbody>
+  `;
+  const tbody = table.querySelector("tbody");
+
+  items.slice(0, 40).forEach((it) => {
+    const tr = document.createElement("tr");
+    tr.className = "transition-colors hover:bg-slate-50/80";
+
+    const minV = Number(it.min || 0);
+    const maxV = Number(it.max || 0);
+    const avgV = Number(it.avg || 0);
+    const pct = maxV > minV && avgV >= minV ? Math.min(96, Math.max(4, Math.round(((avgV - minV) / (maxV - minV)) * 100))) : 50;
+
+    tr.innerHTML = `
+      <td class="max-w-[280px] px-4 py-3">
+        <p class="truncate font-semibold text-foreground" data-f="nm"></p>
+        <p class="text-[11.5px] text-muted-foreground" data-f="cd"></p>
+      </td>
+      <td class="hidden whitespace-nowrap px-3 py-3 sm:table-cell">
+        <span class="rounded-md bg-slate-100 px-2 py-0.5 text-[11.5px] font-medium text-muted-foreground" data-f="cat"></span>
+      </td>
+      <td class="hidden min-w-[200px] px-4 py-3 md:table-cell">
+        <div class="space-y-1.5">
+          <div class="range-track">
+            <div class="range-fill" style="left:0;width:${pct}%"></div>
+            <div class="range-marker" style="left:${pct}%"></div>
+          </div>
+          <div class="flex justify-between text-[11px] text-muted-foreground">
+            <span data-f="min"></span>
+            <span data-f="max"></span>
+          </div>
+        </div>
+      </td>
+      <td class="whitespace-nowrap px-4 py-3 text-right">
+        <span class="text-[14px] font-bold text-foreground" data-f="avg"></span>
+      </td>
+      <td class="whitespace-nowrap px-4 py-3 text-right">
+        <button type="button" class="btn touch-44 ask-cat-btn" data-variant="outline" data-size="sm">
+          <i data-lucide="sparkles" aria-hidden="true"></i>
+          질문 넣기
+        </button>
+      </td>
     `;
-    li.querySelector('[data-field="nm"]').textContent = it.nm;
-    li.querySelector('[data-field="nm"]').title = it.nm;
-    li.querySelector('[data-field="meta"]').textContent = `${it.cd} · ${it.cat}`;
-    li.querySelector('[data-field="avg"]').textContent = it.avg ? `평균 ${fmtKrw(it.avg)}` : "평균 -";
-    li.querySelector('[data-field="range"]').textContent =
-      it.min && it.max ? `${fmtKrw(it.min)} ~ ${fmtKrw(it.max)}` : "";
-    const askBtn = li.querySelector(".ask-cat-btn");
-    askBtn.setAttribute("aria-label", `${it.nm} 질문 입력창에 넣기`);
-    askBtn.title = "질문 넣기";
-    askBtn.addEventListener("click", () => {
+    tr.querySelector('[data-f="nm"]').textContent = it.nm;
+    tr.querySelector('[data-f="nm"]').title = it.nm;
+    tr.querySelector('[data-f="cd"]').textContent = it.cd;
+    tr.querySelector('[data-f="cat"]').textContent = it.cat;
+    tr.querySelector('[data-f="min"]').textContent = minV ? fmtKrw(minV) : "-";
+    tr.querySelector('[data-f="max"]').textContent = maxV ? fmtKrw(maxV) : "-";
+    tr.querySelector('[data-f="avg"]').textContent = avgV ? fmtKrw(avgV) : "-";
+
+    tr.querySelector(".ask-cat-btn").addEventListener("click", () => {
       const prompt = `${it.q || it.nm} 전국 평균 시세와 주요 지역 합리적인 병원 비교, 4세대 실손 청구 시 유의사항을 알려줘.`;
       $("#chat-input").value = prompt;
       updateCharCount();
-      switchMobilePane("chat");
+      switchView("chat");
       $("#chat-input").focus();
-      showToast("질문 입력창에 넣었습니다. 전송을 눌러 실행하세요.");
+      showToast("질문 입력창에 반영했습니다. 전송을 눌러 실행하세요.");
     });
-    ul.appendChild(li);
+    tbody.appendChild(tr);
   });
-  list.appendChild(ul);
+
+  scrollWrap.appendChild(table);
+  tableCard.appendChild(scrollWrap);
+  inner.appendChild(tableCard);
+  list.appendChild(inner);
   refreshIcons();
 }
 
-/* ---------- 7. Tabs, Mobile Navigation & Input Events ---------- */
-function switchLeftTab(tabName, focus = false) {
-  $$(".left-tab-btn").forEach((b) => {
-    const active = b.dataset.leftTab === tabName;
-    b.setAttribute("aria-selected", String(active));
-    b.tabIndex = active ? 0 : -1;
-    if (active && focus) b.focus();
-  });
-  $$(".left-panel").forEach((p) => (p.hidden = p.id !== `panel-${tabName}`));
-  if (tabName === "silson") renderSilsonSimulator();
-}
-
-function switchMobilePane(pane) {
-  if (window.innerWidth >= 1024) return;
-  const left = $("#left-pane");
-  const right = $("#right-pane");
-  const showTools = pane === "tools";
-  left.classList.toggle("hidden", !showTools);
-  left.classList.toggle("flex", showTools);
-  right.hidden = showTools;
-  $("#mob-tab-tools").setAttribute("aria-pressed", String(showTools));
-  $("#mob-tab-chat").setAttribute("aria-pressed", String(!showTools));
-}
-
+/* ---------- 8. Input Events & Boot ---------- */
 function updateCharCount() {
   const val = $("#chat-input").value;
   $("#char-count").textContent = `${val.length.toLocaleString()} / 1,500`;
@@ -729,7 +795,6 @@ function updateCharCount() {
   $("#pii-warning").hidden = !hasRrn;
 }
 
-/* ---------- 8. Boot ---------- */
 function init() {
   refreshIcons();
   checkHealth();
@@ -737,31 +802,31 @@ function init() {
   renderSilsonSimulator();
   loadCatalog();
 
-  // Left tabs (WAI-ARIA tabs pattern: click + arrow keys)
-  const tabs = $$(".left-tab-btn");
-  tabs.forEach((b, i) => {
-    b.addEventListener("click", () => switchLeftTab(b.dataset.leftTab));
-    b.addEventListener("keydown", (e) => {
-      const keys = { ArrowRight: 1, ArrowLeft: -1, Home: "first", End: "last" };
+  // Workspace view switching (Sidebar + Mobile Dock + Shortcuts)
+  const railTabs = $$("#left-pane [role='tab']");
+  $$(".nav-view-btn").forEach((btn) => {
+    btn.addEventListener("click", () => switchView(btn.dataset.view));
+  });
+  railTabs.forEach((btn, i) => {
+    btn.addEventListener("keydown", (e) => {
+      const keys = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1, Home: "first", End: "last" };
       if (!(e.key in keys)) return;
       e.preventDefault();
       const next =
-        keys[e.key] === "first" ? 0 : keys[e.key] === "last" ? tabs.length - 1 : (i + keys[e.key] + tabs.length) % tabs.length;
-      switchLeftTab(tabs[next].dataset.leftTab, true);
+        keys[e.key] === "first"
+          ? 0
+          : keys[e.key] === "last"
+            ? railTabs.length - 1
+            : (i + keys[e.key] + railTabs.length) % railTabs.length;
+      switchView(railTabs[next].dataset.view, true);
     });
   });
 
+  $$("[data-jump-view]").forEach((b) => b.addEventListener("click", () => switchView(b.dataset.jumpView)));
   $$("[data-quick-scenario]").forEach((b) =>
     b.addEventListener("click", () => runScenarioByIndex(Number(b.dataset.quickScenario))),
   );
-  $("#mob-tab-chat").addEventListener("click", () => switchMobilePane("chat"));
-  $("#mob-tab-tools").addEventListener("click", () => switchMobilePane("tools"));
   $("#btn-reset-session").addEventListener("click", () => resetSession(true));
-  window.addEventListener("resize", () => {
-    if (window.innerWidth >= 1024) {
-      $("#right-pane").hidden = false;
-    }
-  });
 
   // Silson simulator controls
   $$(".sim-gen-btn").forEach((b) =>
@@ -787,7 +852,6 @@ function init() {
     )}, ${sessions}회, 월 비급여 특약료 ${fmtKrw(premium)}, 직전 1년 누적 수령액 ${fmtKrw(
       ytd,
     )}, ${exempt}) 청구 손익을 계산해 줘.`;
-    switchMobilePane("chat");
     sendPrompt(prompt);
   });
 

@@ -3,17 +3,17 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#ffffff" />
+  <meta name="theme-color" content="#0F172A" />
   <title>병원비패스 (MediPass) 2.1.0 — 비급여 병원 비교 · 1~4세대 실손 할증 AI 에이전트</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230B5F5C'/%3E%3Cpath d='M16 6l8 3.2v6.1c0 5.1-3.4 9.7-8 11.2-4.6-1.5-8-6.1-8-11.2V9.2L16 6z' fill='none' stroke='%23FFFFFF' stroke-width='2.2' stroke-linejoin='round'/%3E%3Cpath d='M12.5 16.2l2.3 2.3 4.8-5' fill='none' stroke='%23FFFFFF' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
-  <meta name="description" content="전국 17개 시도 236개 시군구 8,273개 병원 공시가·실손24·국가인증 비교와 1~4세대 실손 할증·분할청구 손익분기 계산을 지원하는 Be My Agent 2.1.0 공식 웹 화면" />
+  <link rel="icon" type="image/svg+xml" href="/assets/brand-mark.svg" />
+  <meta name="description" content="전국 17개 시도 236개 시군구 8,273개 병원 공시가·실손24·국가인증 비교와 1~4세대 실손 할증·분할청구 손익분기 계산을 지원하는 Be My Agent 2.1.0 공식 웹 서비스" />
 
   <!-- Pretendard Variable (OFL-1.1) -->
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <link rel="stylesheet" crossorigin
     href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
 
-  <!-- Tailwind CSS v4 + Basecoat (shadcn/ui design system) — 사전 빌드 산출물 -->
+  <!-- Tailwind CSS v4 + Basecoat — 사전 빌드 프로덕션 CSS -->
   <link rel="stylesheet" href="/styles.css" />
 
   <!-- Marked 15 + DOMPurify 3 (XSS-safe Markdown rendering) -->
@@ -21,305 +21,403 @@
   <script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.4/dist/purify.min.js"></script>
   <!-- Chart.js 4.5 (MIT) -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js"></script>
-  <!-- Lucide Icons (ISC) -->
+  <!-- Lucide Icons (ISC — UI 컨트롤 아이콘 전용) -->
   <script src="https://cdn.jsdelivr.net/npm/lucide@0.475.0/dist/umd/lucide.min.js"></script>
 </head>
-<body class="flex h-dvh flex-col overflow-hidden bg-background text-foreground">
-  <a href="#chat-input" class="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-md focus:bg-card focus:px-3 focus:py-2 focus:text-sm focus:shadow">질문 입력으로 바로가기</a>
+<body class="flex h-dvh overflow-hidden bg-background text-foreground">
+  <a href="#chat-input" class="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-card focus:px-3 focus:py-2 focus:text-sm focus:shadow-lg">질문 입력으로 바로가기</a>
 
-  <!-- Header -->
-  <header class="z-30 flex h-14 shrink-0 items-center justify-between gap-3 border-b border-border bg-card px-4 lg:px-6">
-    <div class="flex min-w-0 items-center gap-3">
-      <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground" aria-hidden="true">
-        <i data-lucide="shield-check" class="size-4"></i>
-      </span>
-      <div class="flex min-w-0 items-center gap-2">
-        <span class="shrink-0 whitespace-nowrap text-[15px] font-semibold tracking-[-0.02em]">병원비패스</span>
-        <span class="badge hidden shrink-0 tabular sm:inline-flex" data-variant="outline">2.1.0 전국판</span>
-      </div>
-      <span class="hidden h-4 w-px bg-border xl:block" aria-hidden="true"></span>
-      <p class="hidden truncate text-[13px] text-muted-foreground xl:block">비급여 진료비 비교 · 1~4세대 실손 청구 손익 분석</p>
-    </div>
-
-    <div class="flex shrink-0 items-center gap-4">
-      <span class="hidden text-[13px] text-muted-foreground tabular md:inline">전국 17개 시도 · 8,273개 병원 · 943개 항목</span>
-      <div id="health-pill" data-state="pending" role="status"
-        class="inline-flex h-8 items-center gap-2 rounded-full border border-border bg-card px-3 text-[12px] font-medium">
-        <span id="health-dot" class="status-dot" aria-hidden="true"></span>
-        <span id="health-label">Be My Agent 2.1.0 연결 확인 중</span>
-      </div>
-    </div>
-  </header>
-
-  <!-- Mobile view switcher (< 1024px) -->
-  <nav class="shrink-0 border-b border-border bg-card px-3 py-2 lg:hidden" aria-label="화면 전환">
-    <div class="segmented grid-cols-2">
-      <button id="mob-tab-chat" type="button" aria-pressed="true" aria-controls="right-pane">에이전트 상담</button>
-      <button id="mob-tab-tools" type="button" aria-pressed="false" aria-controls="left-pane">시나리오 · 도구</button>
-    </div>
-  </nav>
-
-  <!-- Workbench -->
-  <main class="mx-auto flex min-h-0 w-full max-w-[1600px] flex-1 lg:grid lg:grid-cols-[380px_1fr]">
-    <!-- Left: tools panel -->
-    <aside id="left-pane" class="hidden h-full min-h-0 w-full flex-col border-border bg-card lg:flex lg:border-r" aria-label="심사 도구">
-      <div class="flex h-full min-h-0 flex-col">
-        <div class="flex h-[52px] shrink-0 items-center border-b border-border px-4">
-          <nav role="tablist" aria-orientation="horizontal" aria-label="도구 선택" class="segmented w-full grid-cols-3">
-            <button id="tab-scenarios" data-left-tab="scenarios" class="left-tab-btn" type="button" role="tab" aria-selected="true" aria-controls="panel-scenarios" tabindex="0">시나리오</button>
-            <button id="tab-silson" data-left-tab="silson" class="left-tab-btn" type="button" role="tab" aria-selected="false" aria-controls="panel-silson" tabindex="-1">실손 계산기</button>
-            <button id="tab-catalog" data-left-tab="catalog" class="left-tab-btn" type="button" role="tab" aria-selected="false" aria-controls="panel-catalog" tabindex="-1">943코드 시세</button>
-          </nav>
+  <!-- ==================== Left Executive Navy App Rail (md: >= 768px) ==================== -->
+  <aside id="left-pane" class="app-rail hidden h-full w-[256px] shrink-0 flex-col border-r border-slate-800/80 md:flex" aria-label="주 메뉴 및 시나리오">
+    <!-- Brand Lockup -->
+    <div class="flex h-14 shrink-0 items-center gap-3 border-b border-white/10 px-4">
+      <img src="/assets/brand-mark.svg" alt="병원비패스" class="size-8 shrink-0 rounded-lg" width="32" height="32" />
+      <div class="min-w-0">
+        <div class="flex items-center gap-2">
+          <span class="truncate text-[15px] font-bold tracking-[-0.02em] text-white">병원비패스</span>
+          <span class="rounded bg-blue-500/20 px-1.5 py-0.5 text-[10.5px] font-semibold text-blue-300 tabular">2.1.0</span>
         </div>
-
-        <!-- Panel 1: Judge scenarios -->
-        <section id="panel-scenarios" class="left-panel min-h-0 flex-1 space-y-5 overflow-y-auto px-4 py-5" role="tabpanel" aria-labelledby="tab-scenarios">
-          <header class="space-y-1">
-            <h2 class="text-[15px] font-semibold tracking-[-0.015em]">실검증 시나리오</h2>
-            <p class="text-[13px] leading-relaxed text-muted-foreground">누르면 운영 중인 에이전트에 바로 질문합니다. 02번은 01번 답변을 이어서 묻는 멀티턴 질문입니다.</p>
-          </header>
-
-          <ol id="scenario-list" class="list" aria-label="시나리오 목록"></ol>
-
-          <details class="group rounded-xl border border-border bg-card">
-            <summary class="flex cursor-pointer list-none items-center justify-between gap-2 rounded-xl px-4 py-3 text-[13px] font-medium hover:bg-muted/70 [&::-webkit-details-marker]:hidden">
-              <span class="flex items-center gap-2">
-                <i data-lucide="layers" class="size-4 text-muted-foreground" aria-hidden="true"></i>
-                시스템 구성
-              </span>
-              <i data-lucide="chevron-down" class="size-4 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden="true"></i>
-            </summary>
-            <div class="space-y-3 border-t border-border px-4 py-3.5 text-[13px] leading-relaxed text-muted-foreground">
-              <p>
-                모든 AI 응답은 Be My Agent 플랫폼에 배포된 <strong class="font-semibold text-foreground">병원비패스 2.1.0</strong>(Knowledge v3 20파일 · 내장 계산기 · 앞단 가드레일 · 세션 컨텍스트 100턴)에서 실시간 생성되며, 본 웹 프록시는 대화 내용을 저장하지 않습니다.
-              </p>
-              <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-[12px]">
-                <dt class="text-muted-foreground">아키텍처</dt><dd class="text-foreground">Zero-Egress 12노드 · 외부 송신 0B</dd>
-                <dt class="text-muted-foreground">가드레일 · 라우터</dt><dd class="text-foreground">claude-haiku-5-5</dd>
-                <dt class="text-muted-foreground">에이전트</dt><dd class="text-foreground">claude-sonnet-5-5</dd>
-                <dt class="text-muted-foreground">엔드포인트</dt><dd class="text-foreground"><code class="text-[12px]">medipass-9579a2</code></dd>
-              </dl>
-            </div>
-          </details>
-        </section>
-
-        <!-- Panel 2: Instant silson simulator -->
-        <section id="panel-silson" hidden class="left-panel min-h-0 flex-1 space-y-5 overflow-y-auto px-4 py-5" role="tabpanel" aria-labelledby="tab-silson">
-          <header class="space-y-1">
-            <h2 class="text-[15px] font-semibold tracking-[-0.015em]">실손 할증 시뮬레이터</h2>
-            <p class="text-[13px] leading-relaxed text-muted-foreground">금융위 1~5등급 할증 공식을 브라우저에서 즉시 계산합니다.</p>
-          </header>
-
-          <div class="space-y-2">
-            <span class="text-[13px] font-medium" id="sim-gen-label">실손 세대</span>
-            <div id="sim-gen-group" class="segmented grid-cols-4" role="group" aria-labelledby="sim-gen-label">
-              <button data-gen="1" type="button" class="sim-gen-btn" aria-pressed="false">1세대</button>
-              <button data-gen="2" type="button" class="sim-gen-btn" aria-pressed="false">2세대</button>
-              <button data-gen="3" type="button" class="sim-gen-btn" aria-pressed="false">3세대</button>
-              <button data-gen="4" type="button" class="sim-gen-btn" aria-pressed="true">4세대</button>
-            </div>
-          </div>
-
-          <div class="space-y-4">
-            <div class="space-y-1.5">
-              <div class="flex items-baseline justify-between text-[13px]">
-                <label for="sim-cost" class="font-medium">1회 비급여 진료비</label>
-                <output id="sim-cost-val" for="sim-cost" class="font-semibold tabular">450,000원</output>
-              </div>
-              <input id="sim-cost" type="range" min="30000" max="1500000" step="10000" value="450000" class="w-full" />
-            </div>
-
-            <div class="grid grid-cols-2 gap-4">
-              <div class="space-y-1.5">
-                <div class="flex items-baseline justify-between text-[13px]">
-                  <label for="sim-sessions" class="font-medium">시술 횟수</label>
-                  <output id="sim-sessions-val" for="sim-sessions" class="font-semibold tabular">1회</output>
-                </div>
-                <input id="sim-sessions" type="range" min="1" max="15" step="1" value="1" class="w-full" />
-              </div>
-              <div class="space-y-1.5">
-                <div class="flex items-baseline justify-between text-[13px]">
-                  <label for="sim-premium" class="font-medium">월 특약료</label>
-                  <output id="sim-premium-val" for="sim-premium" class="font-semibold tabular">30,000원</output>
-                </div>
-                <input id="sim-premium" type="range" min="10000" max="100000" step="5000" value="30000" class="w-full" />
-              </div>
-            </div>
-
-            <div class="space-y-1.5">
-              <div class="flex items-baseline justify-between text-[13px]">
-                <label for="sim-ytd" class="font-medium">직전 1년 비급여 수령액</label>
-                <output id="sim-ytd-val" for="sim-ytd" class="font-semibold tabular">850,000원</output>
-              </div>
-              <input id="sim-ytd" type="range" min="0" max="3200000" step="50000" value="850000" class="w-full" />
-            </div>
-
-            <label class="flex cursor-pointer items-start gap-2.5 text-[13px] leading-snug">
-              <input id="sim-exempt" type="checkbox" class="mt-0.5 size-4 rounded" />
-              <span>산정특례 · 장기요양 1~2등급 <span class="text-muted-foreground">(4세대 할증 제외)</span></span>
-            </label>
-          </div>
-
-          <!-- Verdict -->
-          <div id="sim-verdict-card" data-tone="negative" class="space-y-3 rounded-xl border border-border bg-card p-4" aria-live="polite">
-            <div class="flex items-center justify-between gap-2 text-[13px]">
-              <span id="sim-verdict-badge" class="tone-text inline-flex items-center gap-1.5 font-semibold"></span>
-              <span id="sim-tier-badge" class="text-muted-foreground tabular"></span>
-            </div>
-            <div>
-              <p class="text-[12px] text-muted-foreground">최종 순손익 (수령액 − 다음 해 추가 특약료)</p>
-              <strong id="sim-net-val" class="tone-text block text-[28px] font-semibold leading-tight tracking-[-0.02em] tabular"></strong>
-            </div>
-            <dl class="grid grid-cols-2 gap-3 border-t border-border pt-3 text-[13px] tabular">
-              <div>
-                <dt class="text-[12px] text-muted-foreground">예상 수령액</dt>
-                <dd id="sim-payout-val" class="font-semibold"></dd>
-              </div>
-              <div>
-                <dt class="text-[12px] text-muted-foreground">다음 해 추가 특약료</dt>
-                <dd id="sim-extra-val" class="font-semibold"></dd>
-              </div>
-            </dl>
-            <p id="sim-split-note" class="hidden border-t border-border pt-3 text-[13px] font-medium text-info"></p>
-          </div>
-
-          <!-- Chart -->
-          <figure class="space-y-2">
-            <figcaption class="text-[13px] font-medium">4세대 할증 경계(100·150·300만 원) 대비 누적 수령액</figcaption>
-            <div class="h-40 rounded-xl border border-border bg-card p-3">
-              <canvas id="sim-chart" role="img" aria-label="청구 전후 누적 수령액과 할증 등급 경계 비교 막대 그래프"></canvas>
-            </div>
-          </figure>
-
-          <!-- Bridge to live agent -->
-          <div class="space-y-3 border-t border-border pt-5">
-            <p class="text-[13px] font-medium">이 조건으로 병원까지 추천받기</p>
-            <div class="grid grid-cols-2 gap-3">
-              <div class="grid gap-1.5">
-                <label for="sim-region" class="text-[12px] text-muted-foreground">지역</label>
-                <input id="sim-region" type="text" value="판교역" placeholder="예: 구미, 강남" class="input touch-44 h-9 text-base lg:text-sm" />
-              </div>
-              <div class="grid gap-1.5">
-                <label for="sim-item" class="text-[12px] text-muted-foreground">진료 항목</label>
-                <input id="sim-item" type="text" value="허리 MRI" placeholder="예: 도수치료" class="input touch-44 h-9 text-base lg:text-sm" />
-              </div>
-            </div>
-            <button id="sim-ask-agent-btn" type="button" class="btn touch-44 w-full" data-size="lg">
-              <i data-lucide="send" aria-hidden="true"></i>
-              에이전트에게 병원 추천받기
-            </button>
-          </div>
-        </section>
-
-        <!-- Panel 3: 943-code catalog -->
-        <section id="panel-catalog" hidden class="left-panel flex min-h-0 flex-1 flex-col overflow-hidden" role="tabpanel" aria-labelledby="tab-catalog">
-          <div class="shrink-0 space-y-3 border-b border-border px-4 py-5">
-            <header class="space-y-1">
-              <h2 class="text-[15px] font-semibold tracking-[-0.015em]">전국 943개 비급여 기준가</h2>
-              <p id="catalog-meta" class="text-[13px] text-muted-foreground">심평원 공식 공시 기준가를 불러오는 중입니다.</p>
-            </header>
-            <div class="relative">
-              <i data-lucide="search" class="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true"></i>
-              <label for="catalog-search" class="sr-only">비급여 항목 검색</label>
-              <input id="catalog-search" type="search" placeholder="허리 MRI, 지르코니아, 가다실9, 도수치료"
-                class="input touch-44 h-9 pl-9 text-base lg:text-sm" autocomplete="off" />
-            </div>
-            <div id="catalog-cats" class="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-1" role="group" aria-label="카테고리"></div>
-          </div>
-          <div id="catalog-results" class="min-h-0 flex-1 overflow-y-auto px-4 py-4" aria-live="polite"></div>
-        </section>
+        <p class="truncate text-[11px] text-slate-400">MediPass 전국판</p>
       </div>
-    </aside>
+    </div>
 
-    <!-- Right: live agent workspace -->
-    <section id="right-pane" class="flex h-full min-h-0 w-full flex-col bg-background" aria-label="에이전트 상담">
-      <div class="flex h-[52px] shrink-0 items-center justify-between gap-3 border-b border-border bg-card px-4 lg:px-6">
-        <div class="flex min-w-0 items-center gap-2.5">
-          <h1 class="shrink-0 text-[14px] font-semibold">에이전트 상담</h1>
-          <span id="session-pill" class="badge truncate tabular" data-variant="secondary">새 세션</span>
+    <!-- Primary Workspace Navigation -->
+    <div class="shrink-0 space-y-1 p-3">
+      <p class="px-3 pb-1 text-[11px] font-semibold tracking-wide text-slate-400">워크스페이스</p>
+      <nav role="tablist" aria-orientation="vertical" aria-label="워크스페이스 전환" class="space-y-1">
+        <button id="tab-chat" data-view="chat" class="rail-item nav-view-btn" type="button" role="tab" aria-selected="true" aria-controls="view-chat" tabindex="0">
+          <i data-lucide="message-square" class="size-4 shrink-0" aria-hidden="true"></i>
+          <span class="flex-1 truncate">AI 에이전트 상담</span>
+        </button>
+        <button id="tab-silson" data-view="silson" class="rail-item nav-view-btn" type="button" role="tab" aria-selected="false" aria-controls="panel-silson" tabindex="-1">
+          <i data-lucide="calculator" class="size-4 shrink-0" aria-hidden="true"></i>
+          <span class="flex-1 truncate">실손 할증 시뮬레이터</span>
+        </button>
+        <button id="tab-catalog" data-view="catalog" class="rail-item nav-view-btn" type="button" role="tab" aria-selected="false" aria-controls="panel-catalog" tabindex="-1">
+          <i data-lucide="table-2" class="size-4 shrink-0" aria-hidden="true"></i>
+          <span class="flex-1 truncate">전국 943코드 시세표</span>
+        </button>
+      </nav>
+    </div>
+
+    <!-- Quick Judge Scenarios inside Sidebar -->
+    <section id="panel-scenarios" class="min-h-0 flex-1 overflow-y-auto border-t border-white/10 px-3 py-3" aria-label="실검증 시나리오">
+      <div class="mb-2 flex items-center justify-between px-2.5">
+        <span class="text-[11px] font-semibold tracking-wide text-slate-400">원클릭 실검증 시나리오</span>
+        <span class="text-[10.5px] text-slate-500 tabular">6종</span>
+      </div>
+      <ol id="scenario-list" class="space-y-0.5"></ol>
+    </section>
+
+    <!-- Collapsible System Architecture Proof -->
+    <div class="shrink-0 border-t border-white/10 p-3">
+      <details class="group rounded-xl bg-white/[0.04]">
+        <summary class="flex cursor-pointer list-none items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-[12px] font-medium text-slate-300 transition-colors hover:bg-white/[0.06] hover:text-white [&::-webkit-details-marker]:hidden">
+          <span class="flex items-center gap-2">
+            <img src="/assets/feat-locked.png" alt="" class="size-4 object-contain" width="16" height="16" aria-hidden="true" />
+            Zero-Egress 시스템 구성
+          </span>
+          <i data-lucide="chevron-up" class="size-3.5 text-slate-400 transition-transform group-open:rotate-180" aria-hidden="true"></i>
+        </summary>
+        <div class="space-y-2 border-t border-white/10 px-3 py-2.5 text-[11.5px] leading-relaxed text-slate-400">
+          <p>
+            Be My Agent 플랫폼 <strong class="font-semibold text-slate-200">병원비패스 2.1.0</strong>(Knowledge v3 20파일 · 내장 계산기 · 가드레일 · 세션 100턴)에서 실시간 응답하며 대화 내용은 저장하지 않습니다.
+          </p>
+          <div class="grid grid-cols-2 gap-1.5 pt-1 text-[11px] tabular text-slate-300">
+            <div class="rounded-lg bg-white/[0.05] px-2 py-1">8,273개 병원</div>
+            <div class="rounded-lg bg-white/[0.05] px-2 py-1">외부 송신 0B</div>
+          </div>
         </div>
-        <button id="btn-reset-session" type="button" class="btn" data-variant="outline" data-size="sm">
+      </details>
+    </div>
+  </aside>
+
+  <!-- ==================== Right Main SaaS Shell ==================== -->
+  <div id="right-pane" class="flex min-w-0 flex-1 flex-col overflow-hidden">
+    <!-- Single Unified Top Context Bar (56px — ZERO stacked double headers!) -->
+    <header class="z-20 flex h-14 shrink-0 items-center justify-between gap-3 border-b border-border bg-card px-4 lg:px-6">
+      <div class="flex min-w-0 items-center gap-2.5">
+        <!-- Mobile Brand Mark (< 768px) -->
+        <img src="/assets/brand-mark.svg" alt="병원비패스" class="size-7 shrink-0 rounded-lg md:hidden" width="28" height="28" />
+        <span class="shrink-0 whitespace-nowrap text-[15px] font-bold tracking-[-0.02em] md:hidden">병원비패스</span>
+
+        <!-- Desktop/Tablet Active Workspace Title (>= 768px) -->
+        <h1 id="workspace-title" class="hidden truncate text-[15px] font-bold tracking-[-0.015em] md:block">AI 에이전트 상담</h1>
+        <span id="session-pill" class="badge hidden shrink-0 tabular sm:inline-flex" data-variant="secondary">새 세션</span>
+      </div>
+
+      <div class="flex shrink-0 items-center gap-2.5">
+        <span class="hidden text-[12.5px] text-muted-foreground tabular xl:inline">전국 17개 시도 · 8,273개 병원 · 943개 항목</span>
+        <div id="health-pill" data-state="pending" role="status"
+          class="inline-flex h-8 items-center gap-2 rounded-full border border-border bg-background px-3 text-[12px] font-medium">
+          <span id="health-dot" class="status-dot" aria-hidden="true"></span>
+          <span id="health-label">Be My Agent 2.1.0 연결 확인 중</span>
+        </div>
+        <button id="btn-reset-session" type="button" class="btn hidden sm:inline-flex" data-variant="outline" data-size="sm">
           <i data-lucide="rotate-ccw" aria-hidden="true"></i>
           새 대화
         </button>
       </div>
+    </header>
 
-      <!-- Message stream -->
-      <div id="chat-stream" class="min-h-0 flex-1 space-y-6 overflow-y-auto px-4 py-8 lg:px-8">
-        <!-- Empty state -->
-        <div id="welcome-card" class="mx-auto max-w-3xl space-y-8">
-          <div class="space-y-3">
-            <h2 class="text-[22px] font-semibold leading-snug tracking-[-0.025em] text-balance lg:text-[26px]">
-              비급여 진료비가 적정한지,<br class="hidden sm:inline" />
-              실손 청구가 정말 이득인지 한 번에 확인하세요.
-            </h2>
-            <p class="max-w-[62ch] text-[15px] leading-relaxed text-muted-foreground">
-              심평원 3종 · 보험개발원 실손24 · 의료기관평가인증원 등 5대 공식 공공데이터(전국 8,273개 병원 · 943개 항목)와 1~4세대 실손 할증·분할청구 엔진을 플랫폼 내부 Knowledge에 결합한 에이전트입니다.
-            </p>
+    <!-- ==================== VIEW 1: AI 에이전트 상담 ==================== -->
+    <section id="view-chat" class="workspace-view flex min-h-0 flex-1 flex-col" role="tabpanel" aria-labelledby="tab-chat">
+      <div id="chat-stream" class="min-h-0 flex-1 space-y-5 overflow-y-auto px-4 py-6 lg:px-8">
+        <!-- Welcome / Empty Home (Designed to fit cleanly above the fold even at 950x620) -->
+        <div id="welcome-card" class="mx-auto max-w-4xl space-y-6 py-2">
+          <!-- Crisp Product Hero -->
+          <div class="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div class="flex items-start gap-3.5">
+              <img src="/assets/brand-mark.svg" alt="병원비패스" class="mt-0.5 hidden size-12 shrink-0 rounded-2xl shadow-sm sm:block" width="48" height="48" />
+              <div class="space-y-1">
+                <h2 class="text-[20px] font-bold leading-snug tracking-[-0.025em] text-foreground lg:text-[24px]">
+                  비급여 병원 비교와 실손 손익을 한 번에 확인하세요
+                </h2>
+                <p class="text-[13.5px] leading-relaxed text-muted-foreground">
+                  심평원 3종 · 보험개발원 실손24 · 의료기관평가인증원 5대 공공데이터와 1~4세대 실손 할증 공식을 실시간으로 교차 분석합니다.
+                </p>
+              </div>
+            </div>
           </div>
 
-          <ul class="list" aria-label="주요 기능과 예시 질문">
-            <li class="list-row flex-col items-start gap-3 sm:flex-row sm:items-center">
-              <span class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-accent text-accent-foreground" aria-hidden="true"><i data-lucide="hospital" class="size-4"></i></span>
-              <div class="min-w-0 flex-1 space-y-0.5">
-                <p class="text-[14px] font-semibold">전국 병원 · 품질 교차비교</p>
-                <p class="text-[13px] leading-relaxed text-muted-foreground">공시가 · 전문의 · 적정성 1등급 · 실손24 · 국가인증 · 토요일 진료 비교, 군병원 자동 분리</p>
+          <!-- 3 Tactile 3D Studio Feature Cards (Real 3D PNG artwork, ZERO generic Lucide icon boxes!) -->
+          <div class="grid gap-3.5 sm:grid-cols-3">
+            <button data-quick-scenario="0" type="button" class="showcase-card group">
+              <div class="flex items-start justify-between gap-2">
+                <img src="/assets/feat-hospital.png" alt="전국 병원 비교" class="size-12 object-contain drop-shadow-sm" width="48" height="48" />
+                <span class="shrink-0 whitespace-nowrap rounded-full bg-blue-50 px-2.5 py-0.5 text-[11px] font-semibold text-blue-700">시나리오 01</span>
               </div>
-              <button data-quick-scenario="0" type="button" class="btn touch-44 shrink-0" data-variant="outline" data-size="sm">판교 허리 MRI 예시</button>
-            </li>
-            <li class="list-row flex-col items-start gap-3 sm:flex-row sm:items-center">
-              <span class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-accent text-accent-foreground" aria-hidden="true"><i data-lucide="receipt-text" class="size-4"></i></span>
-              <div class="min-w-0 flex-1 space-y-0.5">
-                <p class="text-[14px] font-semibold">견적 역검증 · 분할청구</p>
-                <p class="text-[13px] leading-relaxed text-muted-foreground">받은 견적의 5등급 과다 진단, 4세대 할증 반전 · 1등급 할인상실 · 묶음 진료 최적화</p>
+              <div class="space-y-1">
+                <p class="text-[14.5px] font-bold tracking-[-0.015em] text-foreground">전국 병원 · 품질 교차비교</p>
+                <p class="text-[12.5px] leading-relaxed text-muted-foreground">공시가 · 전문의 · 1등급 · 실손24 · 국가인증 비교 및 군병원 자동 분리</p>
               </div>
-              <button data-quick-scenario="2" type="button" class="btn touch-44 shrink-0" data-variant="outline" data-size="sm">구미 65만 원 견적 예시</button>
-            </li>
-            <li class="list-row flex-col items-start gap-3 sm:flex-row sm:items-center">
-              <span class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-accent text-accent-foreground" aria-hidden="true"><i data-lucide="shield-alert" class="size-4"></i></span>
-              <div class="min-w-0 flex-1 space-y-0.5">
-                <p class="text-[14px] font-semibold">2초 가드레일 · 멀티턴</p>
-                <p class="text-[13px] leading-relaxed text-muted-foreground">주민번호 · 수술 진단 요청을 앞단에서 즉시 차단하고, 같은 세션에서 조건을 바꿔 이어서 질문</p>
+              <div class="flex items-center justify-between border-t border-border pt-2.5 text-[12px] font-semibold text-primary">
+                <span>판교 허리 MRI + 4세대 분석</span>
+                <i data-lucide="arrow-right" class="size-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true"></i>
               </div>
-              <button data-quick-scenario="5" type="button" class="btn touch-44 shrink-0" data-variant="outline" data-size="sm">가드레일 차단 예시</button>
-            </li>
-          </ul>
+            </button>
+
+            <button data-quick-scenario="2" type="button" class="showcase-card group">
+              <div class="flex items-start justify-between gap-2">
+                <img src="/assets/feat-receipt.png" alt="견적 역검증" class="size-12 object-contain drop-shadow-sm" width="48" height="48" />
+                <span class="shrink-0 whitespace-nowrap rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700">시나리오 03</span>
+              </div>
+              <div class="space-y-1">
+                <p class="text-[14.5px] font-bold tracking-[-0.015em] text-foreground">견적 역검증 · 분할청구</p>
+                <p class="text-[12.5px] leading-relaxed text-muted-foreground">받은 견적 5등급 과다 진단, 4세대 할증 반전 · 묶음 진료 최적 조합</p>
+              </div>
+              <div class="flex items-center justify-between border-t border-border pt-2.5 text-[12px] font-semibold text-primary">
+                <span>구미 MRI 65만 원 적정가 검증</span>
+                <i data-lucide="arrow-right" class="size-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true"></i>
+              </div>
+            </button>
+
+            <button data-quick-scenario="5" type="button" class="showcase-card group">
+              <div class="flex items-start justify-between gap-2">
+                <img src="/assets/feat-shield.png" alt="보안 가드레일" class="size-12 object-contain drop-shadow-sm" width="48" height="48" />
+                <span class="shrink-0 whitespace-nowrap rounded-full bg-rose-50 px-2.5 py-0.5 text-[11px] font-semibold text-rose-700">시나리오 06</span>
+              </div>
+              <div class="space-y-1">
+                <p class="text-[14.5px] font-bold tracking-[-0.015em] text-foreground">2초 가드레일 · 멀티턴</p>
+                <p class="text-[12.5px] leading-relaxed text-muted-foreground">주민번호 · 수술 진단 요청 즉시 차단 및 같은 세션 조건 변경 상담</p>
+              </div>
+              <div class="flex items-center justify-between border-t border-border pt-2.5 text-[12px] font-semibold text-primary">
+                <span>보안 가드레일 2초 차단 실증</span>
+                <i data-lucide="arrow-right" class="size-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true"></i>
+              </div>
+            </button>
+          </div>
+
+          <!-- Instant Tool Shortcuts + Full Scenario Chips -->
+          <div class="surface-card p-4">
+            <div class="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+              <span class="text-[12.5px] font-semibold text-foreground">빠른 실행 프롬프트 · 0ms 보조 도구</span>
+              <div class="flex items-center gap-2">
+                <button type="button" data-jump-view="silson" class="text-[12px] font-semibold text-primary hover:underline">실손 계산기 열기 →</button>
+                <span class="text-slate-300" aria-hidden="true">|</span>
+                <button type="button" data-jump-view="catalog" class="text-[12px] font-semibold text-primary hover:underline">943코드 시세표 →</button>
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button data-quick-scenario="3" type="button" class="chip">04 · 강남 도수 10회 분할청구 (+35만 vs +34만)</button>
+              <button data-quick-scenario="4" type="button" class="chip">05 · 분당 토요일 + MRI·도수·충격파 묶음</button>
+              <button data-quick-scenario="1" type="button" class="chip">02 · 멀티턴 이어묻기 (2019년 3세대 전환)</button>
+            </div>
+          </div>
         </div>
       </div>
 
-      <!-- Composer -->
-      <div class="shrink-0 border-t border-border bg-card px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 lg:px-8">
-        <div class="mx-auto max-w-3xl space-y-2">
-          <div id="pii-warning" hidden class="flex items-start gap-2 rounded-lg border border-destructive/25 bg-destructive/5 px-3 py-2 text-[13px] text-destructive" role="alert">
+      <!-- Elevated Frosted Bottom Composer -->
+      <div class="shrink-0 border-t border-border bg-card/95 px-4 py-3 backdrop-blur-md lg:px-8">
+        <div class="mx-auto max-w-4xl space-y-2">
+          <div id="pii-warning" hidden class="flex items-start gap-2 rounded-xl border border-destructive/25 bg-rose-50 px-3.5 py-2 text-[13px] text-destructive" role="alert">
             <i data-lucide="shield-alert" class="mt-0.5 size-4 shrink-0" aria-hidden="true"></i>
-            <span>주민등록번호 패턴이 감지되었습니다. 전송하면 앞단 보안 가드레일이 즉시 차단합니다. 보안 테스트 목적이라면 그대로 전송해도 됩니다.</span>
+            <span>주민등록번호 패턴이 감지되었습니다. 전송하면 앞단 보안 가드레일이 즉시 차단합니다. (보안 테스트 목적이라면 그대로 전송 가능)</span>
           </div>
 
-          <form id="chat-form" class="flex items-end gap-2 rounded-xl border border-input bg-background p-2 transition-[border-color,box-shadow] focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/20">
+          <form id="chat-form" class="flex items-end gap-2 rounded-2xl border border-input bg-background p-2 transition-all focus-within:border-primary focus-within:bg-card focus-within:ring-4 focus-within:ring-blue-500/10">
             <label for="chat-input" class="sr-only">에이전트에게 질문</label>
             <textarea id="chat-input" rows="2" maxlength="1500"
               placeholder="지역, 진료 항목, 실손 조건을 자연어로 질문해 주세요."
-              class="max-h-36 min-h-12 flex-1 resize-none bg-transparent px-2 py-1.5 text-base leading-relaxed outline-none placeholder:text-muted-foreground lg:text-sm"></textarea>
-            <button id="btn-send" type="submit" class="btn touch-44 shrink-0" data-size="lg" aria-label="질문 전송">
+              class="max-h-36 min-h-11 flex-1 resize-none bg-transparent px-2.5 py-1.5 text-base leading-relaxed outline-none placeholder:text-muted-foreground md:text-[14px]"></textarea>
+            <button id="btn-send" type="submit" class="btn touch-44 shrink-0 rounded-xl" data-size="lg" aria-label="질문 전송">
               <span>전송</span>
               <i data-lucide="arrow-up" aria-hidden="true"></i>
             </button>
           </form>
 
-          <div class="flex items-center justify-between gap-3 px-1 text-[12px] text-muted-foreground">
+          <div class="flex items-center justify-between gap-3 px-1 text-[11.5px] text-muted-foreground">
             <span>공시가 · 약관 기반 참고용 시뮬레이션이며 의학적 진단이나 보험금 지급을 보장하지 않습니다.</span>
-            <span class="hidden shrink-0 sm:inline"><kbd class="kbd">Enter</kbd> 전송 · <kbd class="kbd">Shift</kbd>+<kbd class="kbd">Enter</kbd> 줄바꿈</span>
+            <span class="hidden shrink-0 md:inline"><kbd class="kbd">Enter</kbd> 전송 · <kbd class="kbd">Shift</kbd>+<kbd class="kbd">Enter</kbd> 줄바꿈</span>
             <span id="char-count" class="shrink-0 tabular">0 / 1,500</span>
           </div>
         </div>
       </div>
     </section>
-  </main>
 
-  <!-- Live regions -->
+    <!-- ==================== VIEW 2: 풀-와이드 1~4세대 실손 할증 시뮬레이터 ==================== -->
+    <section id="panel-silson" hidden class="workspace-view min-h-0 flex-1 overflow-y-auto px-4 py-6 lg:px-8" role="tabpanel" aria-labelledby="tab-silson">
+      <div class="mx-auto max-w-5xl space-y-6">
+        <header class="flex items-center gap-3.5">
+          <img src="/assets/feat-chart.png" alt="실손 시뮬레이터" class="size-11 shrink-0 object-contain drop-shadow-sm" width="44" height="44" />
+          <div>
+            <h2 class="text-[19px] font-bold tracking-[-0.02em]">1~4세대 실손 할증 절벽 시뮬레이터</h2>
+            <p class="text-[13.5px] text-muted-foreground">금융위 1~5등급 공식을 브라우저에서 0ms로 계산하고, 조건 그대로 AI 병원 추천까지 연결합니다.</p>
+          </div>
+        </header>
+
+        <div class="grid gap-5 lg:grid-cols-[400px_1fr]">
+          <!-- Left: Precision Input Controls -->
+          <div class="surface-card space-y-5 p-5">
+            <div class="space-y-2">
+              <span class="text-[13px] font-semibold" id="sim-gen-label">실손보험 가입 세대</span>
+              <div id="sim-gen-group" class="segmented grid-cols-4" role="group" aria-labelledby="sim-gen-label">
+                <button data-gen="1" type="button" class="sim-gen-btn" aria-pressed="false">1세대</button>
+                <button data-gen="2" type="button" class="sim-gen-btn" aria-pressed="false">2세대</button>
+                <button data-gen="3" type="button" class="sim-gen-btn" aria-pressed="false">3세대</button>
+                <button data-gen="4" type="button" class="sim-gen-btn" aria-pressed="true">4세대</button>
+              </div>
+            </div>
+
+            <div class="space-y-4">
+              <div class="space-y-1.5">
+                <div class="flex items-baseline justify-between text-[13px]">
+                  <label for="sim-cost" class="font-medium text-muted-foreground">1회 비급여 진료비</label>
+                  <output id="sim-cost-val" for="sim-cost" class="text-[15px] font-bold text-foreground tabular">450,000원</output>
+                </div>
+                <input id="sim-cost" type="range" min="30000" max="1500000" step="10000" value="450000" class="w-full" />
+              </div>
+
+              <div class="grid grid-cols-2 gap-4">
+                <div class="space-y-1.5">
+                  <div class="flex items-baseline justify-between text-[13px]">
+                    <label for="sim-sessions" class="font-medium text-muted-foreground">시술 횟수</label>
+                    <output id="sim-sessions-val" for="sim-sessions" class="font-bold tabular">1회</output>
+                  </div>
+                  <input id="sim-sessions" type="range" min="1" max="15" step="1" value="1" class="w-full" />
+                </div>
+                <div class="space-y-1.5">
+                  <div class="flex items-baseline justify-between text-[13px]">
+                    <label for="sim-premium" class="font-medium text-muted-foreground">월 특약료</label>
+                    <output id="sim-premium-val" for="sim-premium" class="font-bold tabular">30,000원</output>
+                  </div>
+                  <input id="sim-premium" type="range" min="10000" max="100000" step="5000" value="30000" class="w-full" />
+                </div>
+              </div>
+
+              <div class="space-y-1.5">
+                <div class="flex items-baseline justify-between text-[13px]">
+                  <label for="sim-ytd" class="font-medium text-muted-foreground">직전 1년 비급여 누적 수령액</label>
+                  <output id="sim-ytd-val" for="sim-ytd" class="text-[15px] font-bold text-foreground tabular">850,000원</output>
+                </div>
+                <input id="sim-ytd" type="range" min="0" max="3200000" step="50000" value="850000" class="w-full" />
+              </div>
+
+              <label class="flex cursor-pointer items-start gap-2.5 rounded-xl bg-muted/70 p-3 text-[13px] leading-snug">
+                <input id="sim-exempt" type="checkbox" class="mt-0.5 size-4 rounded" />
+                <span>산정특례 · 장기요양 1~2등급 <span class="text-muted-foreground">(4세대 할증 제외)</span></span>
+              </label>
+            </div>
+
+            <div class="space-y-3 border-t border-border pt-4">
+              <div class="grid grid-cols-2 gap-3">
+                <div class="grid gap-1">
+                  <label for="sim-region" class="text-[12px] font-medium text-muted-foreground">희망 지역</label>
+                  <input id="sim-region" type="text" value="판교역" placeholder="예: 구미, 강남" class="input touch-44 h-9 text-base md:text-sm" />
+                </div>
+                <div class="grid gap-1">
+                  <label for="sim-item" class="text-[12px] font-medium text-muted-foreground">진료 항목</label>
+                  <input id="sim-item" type="text" value="허리 MRI" placeholder="예: 도수치료" class="input touch-44 h-9 text-base md:text-sm" />
+                </div>
+              </div>
+              <button id="sim-ask-agent-btn" type="button" class="btn touch-44 w-full rounded-xl" data-size="lg">
+                <i data-lucide="sparkles" aria-hidden="true"></i>
+                이 조건으로 AI 병원 추천받기
+              </button>
+            </div>
+          </div>
+
+          <!-- Right: Live Fintech Verdict + Large Threshold Chart -->
+          <div class="space-y-5">
+            <div id="sim-verdict-card" data-tone="negative" class="surface-card space-y-5 p-6" aria-live="polite">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span id="sim-verdict-badge" class="tone-pill inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[12.5px] font-bold"></span>
+                <span id="sim-tier-badge" class="rounded-full bg-muted px-3 py-1 text-[12px] font-semibold text-muted-foreground tabular"></span>
+              </div>
+
+              <div>
+                <p class="text-[13px] font-medium text-muted-foreground">최종 예상 순손익 (보험 수령액 − 다음 해 추가 특약료)</p>
+                <strong id="sim-net-val" class="tone-text mt-1 block text-[36px] font-extrabold leading-tight tracking-[-0.03em] tabular"></strong>
+              </div>
+
+              <dl class="grid grid-cols-3 gap-3 border-t border-border pt-4 tabular">
+                <div class="rounded-xl bg-muted/60 p-3">
+                  <dt class="text-[11.5px] font-medium text-muted-foreground">예상 수령액</dt>
+                  <dd id="sim-payout-val" class="mt-0.5 text-[16px] font-bold text-foreground"></dd>
+                </div>
+                <div class="rounded-xl bg-muted/60 p-3">
+                  <dt class="text-[11.5px] font-medium text-muted-foreground">다음 해 추가 특약료</dt>
+                  <dd id="sim-extra-val" class="mt-0.5 text-[16px] font-bold text-foreground"></dd>
+                </div>
+                <div class="rounded-xl bg-muted/60 p-3">
+                  <dt class="text-[11.5px] font-medium text-muted-foreground">청구 후 연간 누적</dt>
+                  <dd id="sim-ytd-after" class="mt-0.5 text-[16px] font-bold text-foreground"></dd>
+                </div>
+              </dl>
+
+              <p id="sim-split-note" class="hidden rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-3 text-[13px] font-semibold text-indigo-800"></p>
+            </div>
+
+            <div class="surface-card space-y-3 p-5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <h3 class="text-[14px] font-bold">4세대 할증 절벽 구간 (100 · 150 · 300만 원) 비교</h3>
+                <span class="text-[12px] text-muted-foreground">단위: 만 원</span>
+              </div>
+              <div class="h-56">
+                <canvas id="sim-chart" role="img" aria-label="청구 전후 누적 수령액과 할증 등급 경계 비교 막대 그래프"></canvas>
+              </div>
+              <div class="grid grid-cols-2 gap-2 border-t border-border pt-3 text-[11.5px] text-muted-foreground sm:grid-cols-4">
+                <div><strong class="text-foreground">1~2등급</strong> 0~100만 미만</div>
+                <div><strong class="text-foreground">3등급</strong> 100만 (+100%)</div>
+                <div><strong class="text-foreground">4등급</strong> 150만 (+200%)</div>
+                <div><strong class="text-foreground">5등급</strong> 300만 (+300%)</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 3: 풀-와이드 전국 943코드 시세표 ==================== -->
+    <section id="panel-catalog" hidden class="workspace-view flex min-h-0 flex-1 flex-col overflow-hidden" role="tabpanel" aria-labelledby="tab-catalog">
+      <div class="shrink-0 space-y-4 px-4 pb-4 pt-5 lg:px-8">
+        <div class="mx-auto max-w-6xl space-y-4">
+          <header class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3.5">
+              <img src="/assets/feat-search.png" alt="943코드 시세표" class="size-10 shrink-0 object-contain drop-shadow-sm" width="40" height="40" />
+              <div>
+                <h2 class="text-[19px] font-bold tracking-[-0.02em]">전국 943개 공식 비급여 시세표</h2>
+                <p id="catalog-meta" class="text-[13px] text-muted-foreground">심평원 공식 공시 기준가를 불러오는 중입니다.</p>
+              </div>
+            </div>
+          </header>
+
+          <div class="surface-card space-y-3 p-4">
+            <div class="relative">
+              <i data-lucide="search" class="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true"></i>
+              <label for="catalog-search" class="sr-only">비급여 항목 검색</label>
+              <input id="catalog-search" type="search" placeholder="항목명·코드 검색 (예: 허리 MRI, 지르코니아, 가다실9, 도수치료, 체외충격파)"
+                class="input touch-44 h-10 pl-10 text-base md:text-sm" autocomplete="off" />
+            </div>
+            <div id="catalog-cats" class="flex gap-1.5 overflow-x-auto pb-0.5" role="group" aria-label="카테고리 필터"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="catalog-results" class="min-h-0 flex-1 overflow-y-auto px-4 pb-6 lg:px-8" aria-live="polite"></div>
+    </section>
+
+    <!-- ==================== Phone Bottom Dock (< 768px) ==================== -->
+    <nav class="flex shrink-0 items-center gap-1 border-t border-border bg-card px-2 pb-[max(0.35rem,env(safe-area-inset-bottom))] pt-1.5 md:hidden" aria-label="모바일 하단 메뉴">
+      <button id="mob-tab-chat" data-view="chat" type="button" class="mob-dock-btn nav-view-btn" aria-selected="true" aria-pressed="true">
+        <i data-lucide="message-square" class="size-4" aria-hidden="true"></i>
+        <span>AI 상담</span>
+      </button>
+      <button id="mob-tab-tools" data-view="silson" type="button" class="mob-dock-btn nav-view-btn" aria-selected="false" aria-pressed="false">
+        <i data-lucide="calculator" class="size-4" aria-hidden="true"></i>
+        <span>실손 계산기</span>
+      </button>
+      <button id="mob-tab-catalog" data-view="catalog" type="button" class="mob-dock-btn nav-view-btn" aria-selected="false" aria-pressed="false">
+        <i data-lucide="table-2" class="size-4" aria-hidden="true"></i>
+        <span>943 시세표</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Live Regions -->
   <div id="sr-status" class="sr-only" role="status" aria-live="polite"></div>
   <div id="toast" role="status" aria-live="polite" hidden
-    class="fixed bottom-24 left-1/2 z-50 -translate-x-1/2 rounded-lg bg-foreground px-4 py-2.5 text-[13px] font-medium text-background shadow-lg lg:bottom-6 lg:left-auto lg:right-6 lg:translate-x-0"></div>
+    class="fixed bottom-20 left-1/2 z-50 -translate-x-1/2 rounded-xl bg-slate-900 px-4 py-2.5 text-[13px] font-medium text-white shadow-xl md:bottom-6 md:left-auto md:right-6 md:translate-x-0"></div>
 
   <script type="module" src="/app.js"></script>
 </body>

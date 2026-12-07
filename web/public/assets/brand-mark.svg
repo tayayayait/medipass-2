@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
+  <defs>
+    <!-- Sculpted cobalt-sapphire squircle base with realistic top-left studio light -->
+    <linearGradient id="bg-base" x1="16" y1="8" x2="112" y2="120" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#3B82F6"/>
+      <stop offset="48%" stop-color="#2563EB"/>
+      <stop offset="100%" stop-color="#1E3A8A"/>
+    </linearGradient>
+    <radialGradient id="top-sheen" cx="32%" cy="18%" r="65%">
+      <stop offset="0%" stop-color="#93C5FD" stop-opacity="0.52"/>
+      <stop offset="55%" stop-color="#3B82F6" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#1E3A8A" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="rim-light" x1="20" y1="6" x2="108" y2="122" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.55"/>
+      <stop offset="40%" stop-color="#FFFFFF" stop-opacity="0.1"/>
+      <stop offset="100%" stop-color="#0F172A" stop-opacity="0.35"/>
+    </linearGradient>
+    <!-- Translucent frosted card layer -->
+    <linearGradient id="card-back" x1="30" y1="28" x2="96" y2="92" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.44"/>
+      <stop offset="100%" stop-color="#BFDBFE" stop-opacity="0.16"/>
+    </linearGradient>
+    <!-- Pearl ceramic front medical pass emblem -->
+    <linearGradient id="ceramic" x1="36" y1="30" x2="94" y2="102" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="75%" stop-color="#F1F5F9"/>
+      <stop offset="100%" stop-color="#DBEAFE"/>
+    </linearGradient>
+    <!-- Emerald verification accent pill -->
+    <linearGradient id="emerald-pill" x1="76" y1="74" x2="106" y2="104" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#34D399"/>
+      <stop offset="100%" stop-color="#059669"/>
+    </linearGradient>
+    <filter id="soft-drop" x="18" y="20" width="96" height="96" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="6" stdDeviation="6" flood-color="#0F172A" flood-opacity="0.28"/>
+    </filter>
+    <filter id="orb-drop" x="68" y="68" width="46" height="46" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#064E3B" flood-opacity="0.36"/>
+    </filter>
+  </defs>
+
+  <!-- Squircle container -->
+  <rect x="4" y="4" width="120" height="120" rx="30" fill="url(#bg-base)"/>
+  <rect x="4" y="4" width="120" height="120" rx="30" fill="url(#top-sheen)"/>
+  <rect x="5" y="5" width="118" height="118" rx="29" stroke="url(#rim-light)" stroke-width="2"/>
+
+  <!-- Offset frosted glass pass layer -->
+  <rect x="28" y="26" width="60" height="68" rx="14" transform="rotate(-7 58 60)" fill="url(#card-back)" stroke="#FFFFFF" stroke-opacity="0.35" stroke-width="1.5"/>
+
+  <!-- Sculpted ceramic medical cross pass -->
+  <g filter="url(#soft-drop)">
+    <rect x="34" y="30" width="60" height="68" rx="15" fill="url(#ceramic)"/>
+    <!-- Refined geometric cross carved in brand cobalt -->
+    <rect x="57" y="44" width="14" height="36" rx="4.5" fill="url(#bg-base)"/>
+    <rect x="46" y="55" width="36" height="14" rx="4.5" fill="url(#bg-base)"/>
+    <!-- Subtle ledger bar -->
+    <rect x="47" y="86" width="34" height="4.5" rx="2.25" fill="#94A3B8" fill-opacity="0.55"/>
+  </g>
+
+  <!-- Emerald pass verification orb -->
+  <g filter="url(#orb-drop)">
+    <circle cx="91" cy="89" r="16" fill="url(#emerald-pill)"/>
+    <circle cx="91" cy="89" r="15.2" stroke="#FFFFFF" stroke-opacity="0.45" stroke-width="1.5"/>
+    <path d="M84.5 89.2L88.8 93.4L97.8 84.4" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

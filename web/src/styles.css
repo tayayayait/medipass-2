@@ -1,8 +1,7 @@
 /*
- * 병원비패스 2.1.0 외부 웹 화면 — "Clinical Ledger" 디자인 시스템
- * Tailwind CSS v4 + Basecoat (shadcn/ui 디자인 시스템의 Vanilla HTML 구현)
- * 빌드: npm run build:css  →  public/styles.css (커밋되는 산출물)
- * 토큰·규칙 문서: web/DESIGN.md
+ * 병원비패스 2.1.0 외부 웹 화면 — Commercial SaaS App Shell ("MediPass Studio")
+ * Tailwind CSS v4 + Basecoat (shadcn/ui Vanilla HTML)
+ * 빌드: npm run build:css  →  public/styles.css
  */
 @import "tailwindcss" source(none);
 @import "basecoat-css";
@@ -10,43 +9,53 @@
 @source "../public/index.html";
 @source "../public/app.js";
 
-/* ---------- 1. 브랜드 토큰 (shadcn 토큰 규격 · 라이트 단일 테마) ---------- */
+/* ---------- 1. Commercial Korean Fintech Palette (Toss × Stripe × Perplexity) ---------- */
 :root {
-  --radius: 0.5rem;
+  --radius: 0.625rem;
 
-  --background: #f6f8f7;
-  --foreground: #0f201f;
+  /* App canvas & surfaces */
+  --background: #f4f6f9;
+  --foreground: #191f28;
   --card: #ffffff;
-  --card-foreground: #0f201f;
+  --card-foreground: #191f28;
   --popover: #ffffff;
-  --popover-foreground: #0f201f;
+  --popover-foreground: #191f28;
 
-  --primary: #0b5f5c;
+  /* Primary Cobalt Blue */
+  --primary: #2563eb;
   --primary-foreground: #ffffff;
-  --secondary: #edf2f1;
-  --secondary-foreground: #0f201f;
-  --muted: #eef2f1;
-  --muted-foreground: #556866;
-  --accent: #e6f1ef;
-  --accent-foreground: #0a4744;
+  --secondary: #eef2f7;
+  --secondary-foreground: #191f28;
+  --muted: #f1f4f8;
+  --muted-foreground: #4e5968;
+  --accent: #eff6ff;
+  --accent-foreground: #1d4ed8;
 
-  --destructive: #b42318;
-  --border: #e1e7e5;
-  --input: #d5dddb;
-  --ring: #2f8f8a;
+  --destructive: #e11d48;
+  --border: #e5e8eb;
+  --input: #d5dce4;
+  --ring: #3b82f6;
 
-  /* 판정 의미색: 숫자·아이콘에만 사용하고 면 전체를 칠하지 않는다 */
-  --positive: #0b6b4f;
-  --negative: #b42318;
-  --info: #285a8a;
+  /* Executive Navy Sidebar tokens */
+  --nav-bg: #0f172a;
+  --nav-surface: #1e293b;
+  --nav-border: rgba(255, 255, 255, 0.08);
+  --nav-fg: #f8fafc;
+  --nav-muted: #94a3b8;
 
-  --chart-1: #94a7a4;
-  --chart-2: #0b5f5c;
-  --chart-3: #e1e7e5;
-  --chart-4: #c9d3d1;
-  --chart-5: #a9b8b5;
+  /* Semantic decision colors */
+  --positive: #059669;
+  --negative: #e11d48;
+  --info: #4f46e5;
 
-  --scrollbar-thumb: #cdd6d4;
+  /* Chart tokens */
+  --chart-1: #94a3b8;
+  --chart-2: #2563eb;
+  --chart-3: #e2e8f0;
+  --chart-4: #cbd5e1;
+  --chart-5: #94a3b8;
+
+  --scrollbar-thumb: #cbd5e1;
   color-scheme: light;
 }
 
@@ -58,7 +67,7 @@
   --color-info: var(--info);
 }
 
-/* ---------- 2. 브라우저 기본 표면 테마 ---------- */
+/* ---------- 2. Base Browser Surfaces ---------- */
 @layer base {
   html {
     -webkit-font-smoothing: antialiased;
@@ -67,12 +76,14 @@
   }
   body {
     font-family: var(--font-sans);
+    background-color: var(--background);
+    color: var(--foreground);
     word-break: keep-all;
     overflow-wrap: anywhere;
-    letter-spacing: -0.006em;
+    letter-spacing: -0.012em;
   }
   ::selection {
-    background: color-mix(in oklch, var(--primary) 18%, transparent);
+    background: rgba(37, 99, 235, 0.16);
     color: var(--foreground);
   }
   input,
@@ -93,7 +104,7 @@
   }
   input[type="range"] {
     accent-color: var(--primary);
-    height: 1.25rem;
+    height: 1.35rem;
     cursor: pointer;
   }
   input[type="checkbox"] {
@@ -101,6 +112,9 @@
   }
   .tabular {
     font-variant-numeric: tabular-nums;
+  }
+  [hidden] {
+    display: none !important;
   }
   @media (prefers-reduced-motion: reduce) {
     *,
@@ -114,65 +128,103 @@
   }
 }
 
-/* ---------- 3. 앱 전용 컴포넌트 (Basecoat 규격 확장) ---------- */
+/* ---------- 3. Commercial SaaS App Shell Components ---------- */
 @layer components {
-  /* 상태 표시 */
-  .status-dot {
-    @apply inline-block size-2 rounded-full bg-muted-foreground;
-  }
-  [data-state="live"] .status-dot {
-    background: var(--positive);
-  }
-  [data-state="pending"] .status-dot {
-    background: #b7791f;
-  }
-  [data-state="error"] .status-dot {
-    background: var(--negative);
+  /* Elevated Toss/Stripe surface */
+  .surface-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 1rem;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 6px 20px -12px rgba(15, 23, 42, 0.08);
   }
 
-  /* 세그먼트 컨트롤 (세대 선택 · 모바일 화면 전환) */
+  /* Left Executive Navy Navigation Rail */
+  .app-rail {
+    background: var(--nav-bg);
+    color: var(--nav-fg);
+    scrollbar-color: rgba(148, 163, 184, 0.35) transparent;
+  }
+  .rail-item {
+    @apply flex w-full cursor-pointer items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[13.5px] font-medium transition-colors;
+    color: #cbd5e1;
+  }
+  .rail-item:hover {
+    background: rgba(255, 255, 255, 0.06);
+    color: #ffffff;
+  }
+  .rail-item[aria-selected="true"] {
+    background: rgba(37, 99, 235, 0.22);
+    color: #ffffff;
+    box-shadow: inset 0 0 0 1px rgba(96, 165, 250, 0.28);
+  }
+
+  /* Sidebar quick scenario items */
+  .rail-scenario {
+    @apply flex w-full cursor-pointer items-start gap-2.5 rounded-lg px-2.5 py-2 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-45;
+    color: #cbd5e1;
+  }
+  .rail-scenario:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.07);
+    color: #ffffff;
+  }
+
+  /* Status dot */
+  .status-dot {
+    @apply inline-block size-2 shrink-0 rounded-full;
+    background: #94a3b8;
+  }
+  [data-state="live"] .status-dot {
+    background: #10b981;
+    box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.2);
+  }
+  [data-state="pending"] .status-dot {
+    background: #f59e0b;
+  }
+  [data-state="error"] .status-dot {
+    background: #f43f5e;
+  }
+
+  /* Segmented control (1~4세대) */
   .segmented {
-    @apply grid gap-[3px] rounded-lg bg-muted p-[3px];
+    @apply grid gap-1 rounded-xl bg-muted p-1;
   }
   .segmented > button {
-    @apply inline-flex h-8 items-center justify-center rounded-md text-sm font-medium text-muted-foreground transition-colors hover:text-foreground;
+    @apply inline-flex h-9 cursor-pointer items-center justify-center rounded-lg text-[13px] font-semibold text-muted-foreground transition-all hover:text-foreground;
+  }
+  .segmented > button[aria-pressed="true"],
+  .segmented > button[aria-selected="true"] {
+    @apply bg-card text-foreground shadow-sm;
   }
   .segmented > button:focus-visible {
     outline: 2px solid var(--ring);
     outline-offset: 1px;
   }
-  .segmented > button[aria-pressed="true"],
-  .segmented > button[aria-selected="true"] {
-    @apply bg-card text-foreground shadow-xs;
+
+  /* Feature 3D Showcase Cards (No generic Lucide boxes!) */
+  .showcase-card {
+    @apply flex cursor-pointer flex-col justify-between gap-3 rounded-2xl border border-border bg-card p-4 text-left transition-all;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  }
+  .showcase-card:hover {
+    border-color: #bfdbfe;
+    box-shadow: 0 8px 24px -10px rgba(37, 99, 235, 0.18);
+    transform: translateY(-1px);
+  }
+  .showcase-card:active {
+    transform: translateY(0);
   }
 
-  /* 리스트 행 (시나리오 · 추천 질문 · 943코드) */
-  .list {
-    @apply divide-y divide-border overflow-hidden rounded-xl border border-border bg-card;
-  }
-  .list-row {
-    @apply flex w-full items-center gap-3 px-4 py-3 text-left transition-colors;
-  }
-  button.list-row:not(:disabled) {
-    @apply cursor-pointer hover:bg-muted/70;
-  }
-  button.list-row:disabled {
-    @apply cursor-not-allowed opacity-60;
-  }
-  button.list-row:focus-visible {
-    @apply relative z-10;
-    outline-offset: -2px;
-  }
-
-  /* 칩 (카테고리 필터) */
+  /* Category chips */
   .chip {
-    @apply inline-flex h-8 shrink-0 items-center rounded-full border border-border bg-card px-3 text-[13px] font-medium text-muted-foreground transition-colors hover:text-foreground;
+    @apply inline-flex h-8 shrink-0 cursor-pointer items-center rounded-full border border-border bg-card px-3.5 text-[13px] font-medium text-muted-foreground transition-colors hover:border-slate-300 hover:text-foreground;
   }
   .chip[aria-pressed="true"] {
-    @apply border-foreground bg-foreground text-background;
+    border-color: var(--foreground);
+    background: var(--foreground);
+    color: #ffffff;
   }
 
-  /* 판정 톤 */
+  /* Verdict semantic tone */
   [data-tone="positive"] .tone-text {
     color: var(--positive);
   }
@@ -185,24 +237,66 @@
   [data-tone="neutral"] .tone-text {
     color: var(--muted-foreground);
   }
+  [data-tone="positive"] .tone-pill {
+    background: #ecfdf5;
+    color: #047857;
+    border-color: #a7f3d0;
+  }
+  [data-tone="negative"] .tone-pill {
+    background: #fff1f2;
+    color: #be123c;
+    border-color: #fecdd3;
+  }
+  [data-tone="info"] .tone-pill {
+    background: #eef2ff;
+    color: #4338ca;
+    border-color: #c7d2fe;
+  }
+  [data-tone="neutral"] .tone-pill {
+    background: #f1f5f9;
+    color: #475569;
+    border-color: #e2e8f0;
+  }
   .tone-dot {
-    @apply inline-block size-1.5 rounded-full bg-current;
+    @apply inline-block size-2 rounded-full bg-current;
   }
 
-  /* 메시지 */
+  /* Visual Min-Avg-Max Price Range Bar in 943 Catalog Table */
+  .range-track {
+    @apply relative h-2 w-full overflow-hidden rounded-full bg-slate-100;
+  }
+  .range-fill {
+    @apply absolute inset-y-0 rounded-full;
+    background: linear-gradient(90deg, #bfdbfe 0%, #3b82f6 100%);
+  }
+  .range-marker {
+    @apply absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-primary shadow-sm;
+  }
+
+  /* Mobile Bottom Dock */
+  .mob-dock-btn {
+    @apply flex min-h-12 flex-1 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[11px] font-semibold text-muted-foreground transition-colors;
+  }
+  .mob-dock-btn[aria-selected="true"],
+  .mob-dock-btn[aria-pressed="true"] {
+    color: var(--primary);
+    background: var(--accent);
+  }
+
+  /* Agent Message Sheet */
   .msg-agent {
-    @apply rounded-xl border border-border bg-card;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 1rem;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px -14px rgba(15, 23, 42, 0.08);
   }
 
-  /* 로딩 단계 */
+  /* Loading Steps */
   .step {
     @apply flex items-center gap-2 text-[13px] text-muted-foreground;
   }
   .step[data-state="active"] {
-    @apply font-medium text-foreground;
-  }
-  .step[data-state="done"] {
-    @apply text-muted-foreground;
+    @apply font-semibold text-foreground;
   }
   .step-icon {
     @apply inline-flex size-4 shrink-0 items-center justify-center rounded-full border border-border;
@@ -212,13 +306,13 @@
     box-shadow: inset 0 0 0 3px var(--card), inset 0 0 0 8px var(--primary);
   }
   .step[data-state="done"] .step-icon {
-    border-color: var(--primary);
-    background: var(--primary);
+    border-color: var(--positive);
+    background: var(--positive);
   }
 
-  /* 에이전트 응답 마크다운 */
+  /* Agent Markdown Editorial Typography */
   .mp-prose {
-    @apply text-sm leading-[1.7] text-foreground;
+    @apply text-[14.5px] leading-[1.72] text-foreground;
     max-width: 72ch;
   }
   .mp-prose > :first-child {
@@ -228,12 +322,12 @@
   .mp-prose h2,
   .mp-prose h3,
   .mp-prose h4 {
-    @apply font-semibold tracking-[-0.015em] text-foreground;
-    margin: 1.5rem 0 0.5rem;
+    @apply font-bold tracking-[-0.02em] text-foreground;
+    margin: 1.4rem 0 0.5rem;
   }
   .mp-prose h1,
   .mp-prose h2 {
-    @apply text-base;
+    @apply text-[16px];
   }
   .mp-prose h3,
   .mp-prose h4 {
@@ -268,10 +362,10 @@
     text-underline-offset: 3px;
   }
   .mp-prose code {
-    @apply rounded bg-muted px-1 py-0.5 text-[0.85em] text-accent-foreground;
+    @apply rounded bg-muted px-1.5 py-0.5 text-[0.85em] font-medium text-accent-foreground;
   }
   .mp-prose blockquote {
-    @apply my-3 rounded-lg bg-muted px-4 py-3 text-foreground;
+    @apply my-3 rounded-xl bg-muted px-4 py-3 text-foreground;
   }
   .mp-prose blockquote p {
     margin: 0;
@@ -280,7 +374,7 @@
     @apply my-5 border-border;
   }
   .mp-table-wrap {
-    @apply my-3 overflow-x-auto rounded-lg border border-border;
+    @apply my-3.5 overflow-x-auto rounded-xl border border-border;
   }
   .mp-prose table {
     @apply w-full border-collapse text-[13px];
@@ -288,16 +382,16 @@
     min-width: 480px;
   }
   .mp-prose thead th {
-    @apply border-b border-border bg-muted/60 px-3 py-2 text-left text-[12px] font-semibold whitespace-nowrap text-muted-foreground;
+    @apply border-b border-border bg-slate-50 px-3.5 py-2.5 text-left text-[12px] font-semibold whitespace-nowrap text-muted-foreground;
   }
   .mp-prose tbody td {
-    @apply border-b border-border px-3 py-2 align-top;
+    @apply border-b border-border px-3.5 py-2.5 align-top;
   }
   .mp-prose tbody tr:last-child td {
     border-bottom: 0;
   }
   .mp-prose tbody tr:hover td {
-    @apply bg-muted/40;
+    @apply bg-slate-50/80;
   }
   .mp-prose th.num,
   .mp-prose td.num {
@@ -306,7 +400,7 @@
   }
 }
 
-/* ---------- 4. 터치 기기 최소 조작 크기 44px ---------- */
+/* ---------- 4. Touch Minimum Target 44px ---------- */
 @media (pointer: coarse) {
   .segmented > button,
   .chip,
