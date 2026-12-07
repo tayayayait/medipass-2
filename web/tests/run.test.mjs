@@ -279,7 +279,7 @@ test("ui: Clinical Ledger 사전 빌드 CSS·Play CDN 제거·필수 ID 계약·
 
   // Play CDN 제거 및 사전 빌드 CSS 로드 확인
   assert.ok(!html.includes("cdn.tailwindcss.com"), "개발용 Tailwind Play CDN이 남아 있으면 안 됩니다.");
-  assert.ok(html.includes('href="/styles.css"'));
+  assert.ok(/href="\/styles\.css(?:\?v=[^"]+)?"/.test(html));
   assert.ok(html.includes("h-dvh"));
   assert.ok(html.includes("min-h-0"));
   assert.ok(html.includes('rel="icon"'));
