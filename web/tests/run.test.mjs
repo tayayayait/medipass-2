@@ -293,6 +293,12 @@ test("hospitals_map.json: 전국 17개 시도 1,300+ 병원 좌표 및 핵심 �
   assert.ok(barun && barun.la > 37 && barun.ln > 127 && barun.pr.HE1110000?.[0] === 450000);
   const gumi = data.hospitals.find((h) => h.n.includes("구미현대병원"));
   assert.ok(gumi && gumi.la > 35 && gumi.ln > 128 && gumi.pr.HE1110000?.[0] === 400000);
+
+  // map.mjs에 대한민국 공식 17개 시도 프리셋이 누락 없이 모두 정의되었는지 검증
+  const mapJs = fs.readFileSync(path.join(__dirname, "..", "public", "map.mjs"), "utf-8");
+  for (const sd of ["서울", "경기", "인천", "부산", "대구", "대전", "광주", "울산", "세종", "강원", "충북", "충남", "전북", "전남", "경북", "경남", "제주"]) {
+    assert.ok(mapJs.includes(`sido-${sd}`), `map.mjs에 ${sd} 프리셋이 누락되었습니다.`);
+  }
 });
 
 test("ui: Clinical Ledger 사전 빌드 CSS·Play CDN 제거·필수 ID 계약·키 미노출·한국어 굵은글씨 검증", () => {
@@ -330,6 +336,9 @@ test("ui: Clinical Ledger 사전 빌드 CSS·Play CDN 제거·필수 ID 계약·
     "panel-scenarios",
     "panel-map",
     "naver-map",
+    "map-region-trigger",
+    "map-region-popover",
+    "map-region-sidos",
     "map-hosp-list",
     "map-region-bars",
     "panel-silson",

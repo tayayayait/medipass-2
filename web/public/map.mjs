@@ -9,18 +9,37 @@
  * - 핀/리스트 클릭 시 상세 비교 시트 + '실손 손익 계산' · 'AI 에이전트 상세 분석' 원클릭 연동
  */
 
-const REGION_PRESETS = [
+const QUICK_HUBS = [
   { id: "all", label: "전국 비교", lat: 36.35, lng: 127.85, zoom: 7 },
   { id: "bundang", label: "판교·분당", lat: 37.386, lng: 127.118, zoom: 13 },
   { id: "gangnam", label: "강남·서초", lat: 37.498, lng: 127.036, zoom: 13 },
-  { id: "seoul", label: "서울 전체", lat: 37.555, lng: 126.985, zoom: 11 },
-  { id: "gumi", label: "구미·경북", lat: 36.122, lng: 128.342, zoom: 12 },
-  { id: "busan", label: "부산", lat: 35.179, lng: 129.075, zoom: 12 },
-  { id: "daegu", label: "대구", lat: 35.871, lng: 128.601, zoom: 12 },
-  { id: "daejeon", label: "대전", lat: 36.35, lng: 127.385, zoom: 12 },
-  { id: "gwangju", label: "광주·전남", lat: 35.159, lng: 126.853, zoom: 11 },
-  { id: "jeju", label: "제주", lat: 33.499, lng: 126.531, zoom: 11 },
+  { id: "gumi", label: "구미 (경북)", lat: 36.122, lng: 128.342, zoom: 12 },
 ];
+
+// 대한민국 공식 17개 시도 전체 (누락 0개)
+const ALL_17_SIDOS = [
+  { id: "sido-서울", sido: "서울", label: "서울", lat: 37.5665, lng: 126.978, zoom: 11 },
+  { id: "sido-경기", sido: "경기", label: "경기", lat: 37.39, lng: 127.18, zoom: 10 },
+  { id: "sido-인천", sido: "인천", label: "인천", lat: 37.4563, lng: 126.7052, zoom: 11 },
+  { id: "sido-부산", sido: "부산", label: "부산", lat: 35.1796, lng: 129.0756, zoom: 12 },
+  { id: "sido-대구", sido: "대구", label: "대구", lat: 35.8714, lng: 128.6014, zoom: 12 },
+  { id: "sido-대전", sido: "대전", label: "대전", lat: 36.3504, lng: 127.3845, zoom: 12 },
+  { id: "sido-광주", sido: "광주", label: "광주", lat: 35.1595, lng: 126.8526, zoom: 11 },
+  { id: "sido-울산", sido: "울산", label: "울산", lat: 35.5384, lng: 129.3114, zoom: 12 },
+  { id: "sido-세종", sido: "세종", label: "세종", lat: 36.4801, lng: 127.289, zoom: 12 },
+  { id: "sido-강원", sido: "강원", label: "강원", lat: 37.75, lng: 128.35, zoom: 10 },
+  { id: "sido-충북", sido: "충북", label: "충북", lat: 36.64, lng: 127.49, zoom: 10 },
+  { id: "sido-충남", sido: "충남", label: "충남", lat: 36.65, lng: 126.95, zoom: 10 },
+  { id: "sido-전북", sido: "전북", label: "전북", lat: 35.82, lng: 127.15, zoom: 10 },
+  { id: "sido-전남", sido: "전남", label: "전남", lat: 34.95, lng: 126.95, zoom: 10 },
+  { id: "sido-경북", sido: "경북", label: "경북", lat: 36.25, lng: 128.75, zoom: 10 },
+  { id: "sido-경남", sido: "경남", label: "경남", lat: 35.24, lng: 128.58, zoom: 10 },
+  { id: "sido-제주", sido: "제주", label: "제주", lat: 33.4996, lng: 126.5312, zoom: 11 },
+];
+
+const REGION_PRESETS = [...QUICK_HUBS, ...ALL_17_SIDOS];
+// 데스크톱(xl+) 상단 빠른 칩 (절대 잘리지 않도록 핵심 4종만 고정 노출, 나머지는 '전체 17개 시도' 팝오버)
+const INLINE_QUICK_IDS = ["all", "bundang", "gangnam", "gumi"];
 
 const $ = (sel) => document.querySelector(sel);
 const fmtKrw = (n) => `${Math.round(n).toLocaleString("ko-KR")}원`;
@@ -291,7 +310,7 @@ export function createHospitalMapController({ onOpenSilson, onAskAgent, onToast 
           },
         });
         window.naver.maps.Event.addListener(mk, "click", () => {
-          m.activePreset = "";
+          m.activePreset = `sido-${sd.nm}`;
           renderPresets();
           m.map.morph(new window.naver.maps.LatLng(sd.la, sd.ln), sd.nm === "서울" || sd.nm === "부산" || sd.nm === "대구" ? 12 : 11);
         });
@@ -434,9 +453,9 @@ export function createHospitalMapController({ onOpenSilson, onAskAgent, onToast 
         <span class="w-12 shrink-0 text-right text-[11px] font-semibold ${diffCls} tabular">${diffPct > 0 ? "+" : ""}${diffPct.toFixed(1)}%</span>
       `;
       btn.addEventListener("click", () => {
-        if (m.map && !m.authFailed) {
-          m.activePreset = "";
-          renderPresets();
+        m.activePreset = `sido-${sd.nm}`;
+        renderPresets();
+        if (m.map && !m.authFailed && window.naver?.maps?.LatLng) {
           m.map.morph(new window.naver.maps.LatLng(sd.la, sd.ln), sd.nm === "서울" || sd.nm === "부산" || sd.nm === "대구" ? 12 : 11);
         } else {
           m.searchQuery = sd.nm;
@@ -691,19 +710,95 @@ export function createHospitalMapController({ onOpenSilson, onAskAgent, onToast 
       .join("");
   }
 
+  function setRegionPopoverOpen(open) {
+    const pop = $("#map-region-popover");
+    const trig = $("#map-region-trigger");
+    const chev = $("#map-region-chevron");
+    if (!pop || !trig) return;
+    pop.hidden = !open;
+    trig.setAttribute("aria-expanded", String(open));
+    if (chev) chev.classList.toggle("rotate-180", open);
+  }
+
   function renderPresets() {
-    const wrap = $("#map-region-presets");
-    if (!wrap) return;
-    wrap.innerHTML = "";
-    REGION_PRESETS.forEach((p) => {
-      const b = document.createElement("button");
-      b.type = "button";
-      b.className = "chip";
-      b.setAttribute("aria-pressed", String(p.id === m.activePreset));
-      b.textContent = p.label;
-      b.addEventListener("click", () => jumpToPreset(p.id));
-      wrap.appendChild(b);
-    });
+    const activeObj = REGION_PRESETS.find((p) => p.id === m.activePreset);
+    const curEl = $("#map-region-current");
+    if (curEl) curEl.textContent = activeObj ? activeObj.label : "지역 선택";
+
+    // 1. 데스크톱(xl+) 빠른 이동 칩 4개 (잘림 0)
+    const inlineWrap = $("#map-region-presets");
+    if (inlineWrap) {
+      inlineWrap.innerHTML = "";
+      INLINE_QUICK_IDS.forEach((id) => {
+        const p = REGION_PRESETS.find((x) => x.id === id);
+        if (!p) return;
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "chip";
+        b.setAttribute("aria-pressed", String(p.id === m.activePreset));
+        b.textContent = p.label;
+        b.addEventListener("click", () => jumpToPreset(p.id));
+        inlineWrap.appendChild(b);
+      });
+    }
+
+    // 2. 팝오버 — 주요 권역 4곳
+    const hubsWrap = $("#map-region-hubs");
+    if (hubsWrap) {
+      hubsWrap.innerHTML = "";
+      QUICK_HUBS.forEach((p) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "region-grid-btn justify-center text-center";
+        b.setAttribute("aria-pressed", String(p.id === m.activePreset));
+        b.textContent = p.label;
+        b.addEventListener("click", () => {
+          setRegionPopoverOpen(false);
+          jumpToPreset(p.id);
+        });
+        hubsWrap.appendChild(b);
+      });
+    }
+
+    // 3. 팝오버 — 전국 17개 시도 전체 + 현재 선택 항목 평균가·저렴/고가 점 표시
+    const sidosWrap = $("#map-region-sidos");
+    if (sidosWrap) {
+      const avgs = ALL_17_SIDOS.map((p) => m.sidosByNm.get(p.sido)?.avgs?.[m.activeItemCd] || 0)
+        .filter((v) => v > 0)
+        .sort((a, b) => a - b);
+      const q25 = avgs[Math.floor((avgs.length - 1) * 0.25)] || 0;
+      const q75 = avgs[Math.floor((avgs.length - 1) * 0.75)] || 0;
+
+      sidosWrap.innerHTML = "";
+      ALL_17_SIDOS.forEach((p) => {
+        const sd = m.sidosByNm.get(p.sido);
+        const avg = sd?.avgs?.[m.activeItemCd] || 0;
+        const cnt = sd?.cnts?.[m.activeItemCd] || sd?.cnt || 0;
+        const dotCls = !avg
+          ? "bg-slate-300"
+          : avg <= q25
+            ? "bg-emerald-500"
+            : avg > q75
+              ? "bg-rose-500"
+              : "bg-blue-500";
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "region-grid-btn justify-between";
+        b.setAttribute("aria-pressed", String(p.id === m.activePreset));
+        b.innerHTML = `
+          <span class="flex items-center gap-1.5 font-semibold">
+            <span class="size-2 shrink-0 rounded-full ${dotCls}" aria-hidden="true"></span>
+            <span>${esc(p.label)}</span>
+          </span>
+          <span class="text-[11px] font-medium opacity-80 tabular">${avg ? fmtMan(avg) : `${cnt}곳`}</span>
+        `;
+        b.addEventListener("click", () => {
+          setRegionPopoverOpen(false);
+          jumpToPreset(p.id);
+        });
+        sidosWrap.appendChild(b);
+      });
+    }
   }
 
   function jumpToPreset(presetId) {
@@ -728,6 +823,7 @@ export function createHospitalMapController({ onOpenSilson, onAskAgent, onToast 
     m.activeItemCd = cd;
     const sel = $("#map-item-select");
     if (sel) sel.value = cd;
+    renderPresets();
     renderRegionCompareBars();
     updateViewportAndRender();
   }
@@ -751,6 +847,24 @@ export function createHospitalMapController({ onOpenSilson, onAskAgent, onToast 
     $("#map-sort-select")?.addEventListener("change", (e) => {
       m.sortBy = e.target.value;
       updateViewportAndRender();
+    });
+
+    // Region Picker Popover open/close + click-outside + Escape
+    $("#map-region-trigger")?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const pop = $("#map-region-popover");
+      if (pop) setRegionPopoverOpen(pop.hidden);
+    });
+    $("#map-region-close")?.addEventListener("click", () => setRegionPopoverOpen(false));
+    document.addEventListener("click", (e) => {
+      const pop = $("#map-region-popover");
+      const trig = $("#map-region-trigger");
+      if (pop && !pop.hidden && !pop.contains(e.target) && !trig?.contains(e.target)) {
+        setRegionPopoverOpen(false);
+      }
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") setRegionPopoverOpen(false);
     });
 
     let searchTimer = null;
