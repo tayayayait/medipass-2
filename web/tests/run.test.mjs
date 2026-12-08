@@ -257,19 +257,42 @@ test("proxy: 입력 검증(빈값/초과/잘못된 session_id), 레이트 리밋
   assert.equal(r504.statusCode, 504);
 });
 
-test("health: GET /api/health 상태 응답 및 키 미노출 확인", () => {
-  const prev = process.env.BE_MY_AGENT_API_KEY;
+test("health: GET /api/health 상태 응답 및 비밀키 미노출·네이버 지도 공개 Client ID 전달 확인", () => {
+  const prevKey = process.env.BE_MY_AGENT_API_KEY;
+  const prevMapId = process.env.NCP_MAP_CLIENT_ID;
+  const prevMapSecret = process.env.NCP_MAP_CLIENT_SECRET;
   process.env.BE_MY_AGENT_API_KEY = "pk_secret_should_never_leak";
+  process.env.NCP_MAP_CLIENT_ID = "ncp_public_client_id";
+  process.env.NCP_MAP_CLIENT_SECRET = "ncp_secret_should_never_leak";
   try {
     const res = mockRes();
     healthHandler({ method: "GET" }, res);
     assert.equal(res.statusCode, 200);
     assert.equal(res.jsonBody.be_my_agent_proxy_ready, true);
+    assert.equal(res.jsonBody.naver_map_ready, true);
+    assert.equal(res.jsonBody.naver_map_client_id, "ncp_public_client_id");
     assert.ok(!JSON.stringify(res.jsonBody).includes("pk_secret"));
+    assert.ok(!JSON.stringify(res.jsonBody).includes("ncp_secret"));
   } finally {
-    if (prev === undefined) delete process.env.BE_MY_AGENT_API_KEY;
-    else process.env.BE_MY_AGENT_API_KEY = prev;
+    if (prevKey === undefined) delete process.env.BE_MY_AGENT_API_KEY;
+    else process.env.BE_MY_AGENT_API_KEY = prevKey;
+    if (prevMapId === undefined) delete process.env.NCP_MAP_CLIENT_ID;
+    else process.env.NCP_MAP_CLIENT_ID = prevMapId;
+    if (prevMapSecret === undefined) delete process.env.NCP_MAP_CLIENT_SECRET;
+    else process.env.NCP_MAP_CLIENT_SECRET = prevMapSecret;
   }
+});
+
+test("hospitals_map.json: 전국 17개 시도 1,300+ 병원 좌표 및 핵심 병원 가격 검증", () => {
+  const p = path.join(__dirname, "..", "public", "hospitals_map.json");
+  const data = JSON.parse(fs.readFileSync(p, "utf-8"));
+  assert.ok(data.total_hospitals >= 1000, "최소 1,000개 이상의 좌표 확정 병원이 포함되어야 합니다.");
+  assert.ok(Array.isArray(data.items) && data.items.length >= 10);
+  assert.ok(Array.isArray(data.sidos) && data.sidos.length >= 16);
+  const barun = data.hospitals.find((h) => h.n.includes("바른세상병원"));
+  assert.ok(barun && barun.la > 37 && barun.ln > 127 && barun.pr.HE1110000?.[0] === 450000);
+  const gumi = data.hospitals.find((h) => h.n.includes("구미현대병원"));
+  assert.ok(gumi && gumi.la > 35 && gumi.ln > 128 && gumi.pr.HE1110000?.[0] === 400000);
 });
 
 test("ui: Clinical Ledger 사전 빌드 CSS·Play CDN 제거·필수 ID 계약·키 미노출·한국어 굵은글씨 검증", () => {
@@ -285,12 +308,12 @@ test("ui: Clinical Ledger 사전 빌드 CSS·Play CDN 제거·필수 ID 계약·
   assert.ok(html.includes('rel="icon"'));
 
   // 사전 빌드 styles.css 핵심 컴포넌트 클래스 존재 확인
-  for (const token of [".btn", ".badge", ".alert", ".segmented", ".app-rail", ".showcase-card", ".range-track", ".mp-prose", ".chip", "prefers-reduced-motion"]) {
+  for (const token of [".btn", ".badge", ".alert", ".segmented", ".app-rail", ".showcase-card", ".range-track", ".map-price-pin", ".map-region-bubble", ".mp-prose", ".chip", "prefers-reduced-motion"]) {
     assert.ok(css.includes(token), `styles.css에 ${token} 규칙이 포함되어야 합니다.`);
   }
 
   // 전용 3D 아트워크 및 브랜드 마크 에셋 존재 확인
-  for (const asset of ["brand-mark.svg", "feat-hospital.png", "feat-receipt.png", "feat-shield.png", "feat-chart.png", "feat-search.png", "feat-locked.png"]) {
+  for (const asset of ["brand-mark.svg", "feat-hospital.png", "feat-receipt.png", "feat-shield.png", "feat-chart.png", "feat-search.png", "feat-locked.png", "feat-map.png"]) {
     const ap = path.join(__dirname, "..", "public", "assets", asset);
     assert.ok(fs.existsSync(ap), `web/public/assets/${asset} 파일이 존재해야 합니다.`);
   }
@@ -305,6 +328,10 @@ test("ui: Clinical Ledger 사전 빌드 CSS·Play CDN 제거·필수 ID 계약·
     "left-pane",
     "right-pane",
     "panel-scenarios",
+    "panel-map",
+    "naver-map",
+    "map-hosp-list",
+    "map-region-bars",
     "panel-silson",
     "panel-catalog",
     "scenario-list",

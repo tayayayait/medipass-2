@@ -1,4 +1,5 @@
 import { simulateSilson } from "/silson.mjs";
+import { createHospitalMapController } from "/map.mjs";
 
 /* ---------- 0. Scenario Data (2.1.0 실검증 프롬프트 100% 유지) ---------- */
 const SCENARIOS = [
@@ -58,6 +59,7 @@ const SCENARIOS = [
 
 const VIEW_TITLES = {
   chat: "AI 에이전트 상담",
+  map: "전국 병원비 지도 (네이버 지도)",
   silson: "1~4세대 실손 시뮬레이터",
   catalog: "전국 943코드 시세표",
 };
@@ -111,6 +113,10 @@ async function checkHealth() {
   try {
     const res = await fetch("/api/health", { cache: "no-store" });
     const data = await res.json();
+    if (res.ok && data.naver_map_client_id && mapController) {
+      mapController.setClientId(data.naver_map_client_id);
+      if (state.activeView === "map") mapController.activate();
+    }
     if (res.ok && data.be_my_agent_proxy_ready) {
       label.textContent = "Be My Agent 2.1.0 LIVE";
       pill.dataset.state = "live";
@@ -134,6 +140,7 @@ function switchView(viewName, focusTab = false) {
 
   // Show exact active workspace view
   $("#view-chat").hidden = viewName !== "chat";
+  $("#panel-map").hidden = viewName !== "map";
   $("#panel-silson").hidden = viewName !== "silson";
   $("#panel-catalog").hidden = viewName !== "catalog";
 
@@ -148,7 +155,9 @@ function switchView(viewName, focusTab = false) {
     }
   });
 
-  if (viewName === "silson") {
+  if (viewName === "map" && mapController) {
+    requestAnimationFrame(() => mapController.activate());
+  } else if (viewName === "silson") {
     // Re-render chart cleanly once canvas container is visible
     requestAnimationFrame(() => renderSilsonSimulator());
   }
@@ -795,8 +804,29 @@ function updateCharCount() {
   $("#pii-warning").hidden = !hasRrn;
 }
 
+let mapController = null;
+
 function init() {
   refreshIcons();
+  mapController = createHospitalMapController({
+    onOpenSilson({ cost, region, item, hospitalName }) {
+      const clamped = Math.min(1500000, Math.max(30000, Math.round(cost / 10000) * 10000));
+      $("#sim-cost").value = String(clamped);
+      $("#sim-sessions").value = "1";
+      $("#sim-region").value = region || "판교역";
+      $("#sim-item").value = item || "허리 MRI";
+      switchView("silson");
+      showToast(`${hospitalName} (${fmtKrw(cost)}) 조건을 실손 계산기에 반영했습니다.`);
+    },
+    onAskAgent(prompt) {
+      sendPrompt(prompt);
+    },
+    onToast(msg) {
+      showToast(msg);
+    },
+  });
+  window.addEventListener("resize", () => mapController?.resize());
+
   checkHealth();
   renderScenarios();
   renderSilsonSimulator();

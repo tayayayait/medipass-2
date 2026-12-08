@@ -14,7 +14,7 @@
     href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
 
   <!-- Tailwind CSS v4 + Basecoat — 사전 빌드 프로덕션 CSS -->
-  <link rel="stylesheet" href="/styles.css?v=3.0" />
+  <link rel="stylesheet" href="/styles.css?v=3.1" />
 
   <!-- Marked 15 + DOMPurify 3 (XSS-safe Markdown rendering) -->
   <script src="https://cdn.jsdelivr.net/npm/marked@15.0.7/marked.min.js"></script>
@@ -48,6 +48,10 @@
         <button id="tab-chat" data-view="chat" class="rail-item nav-view-btn" type="button" role="tab" aria-selected="true" aria-controls="view-chat" tabindex="0">
           <i data-lucide="message-square" class="size-4 shrink-0" aria-hidden="true"></i>
           <span class="flex-1 truncate">AI 에이전트 상담</span>
+        </button>
+        <button id="tab-map" data-view="map" class="rail-item nav-view-btn" type="button" role="tab" aria-selected="false" aria-controls="panel-map" tabindex="-1">
+          <i data-lucide="map-pin" class="size-4 shrink-0" aria-hidden="true"></i>
+          <span class="flex-1 truncate">전국 병원비 지도</span>
         </button>
         <button id="tab-silson" data-view="silson" class="rail-item nav-view-btn" type="button" role="tab" aria-selected="false" aria-controls="panel-silson" tabindex="-1">
           <i data-lucide="calculator" class="size-4 shrink-0" aria-hidden="true"></i>
@@ -192,7 +196,9 @@
           <div class="surface-card p-4">
             <div class="mb-2.5 flex flex-wrap items-center justify-between gap-2">
               <span class="text-[12.5px] font-semibold text-foreground">빠른 실행 프롬프트 · 0ms 보조 도구</span>
-              <div class="flex items-center gap-2">
+              <div class="flex flex-wrap items-center gap-2">
+                <button type="button" data-jump-view="map" class="text-[12px] font-semibold text-primary hover:underline">네이버 병원비 지도 →</button>
+                <span class="text-slate-300" aria-hidden="true">|</span>
                 <button type="button" data-jump-view="silson" class="text-[12px] font-semibold text-primary hover:underline">실손 계산기 열기 →</button>
                 <span class="text-slate-300" aria-hidden="true">|</span>
                 <button type="button" data-jump-view="catalog" class="text-[12px] font-semibold text-primary hover:underline">943코드 시세표 →</button>
@@ -231,6 +237,111 @@
             <span class="hidden shrink-0 md:inline"><kbd class="kbd">Enter</kbd> 전송 · <kbd class="kbd">Shift</kbd>+<kbd class="kbd">Enter</kbd> 줄바꿈</span>
             <span id="char-count" class="shrink-0 tabular">0 / 1,500</span>
           </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 1.5: 네이버 지도 전국 병원비 비교 ==================== -->
+    <section id="panel-map" hidden class="workspace-view flex min-h-0 flex-1 flex-col overflow-hidden" role="tabpanel" aria-labelledby="tab-map">
+      <!-- Top Controls & Regional Filter Strip -->
+      <div class="shrink-0 space-y-2.5 border-b border-border bg-card px-4 py-3 lg:px-5">
+        <div class="flex flex-wrap items-center gap-2.5">
+          <img src="/assets/feat-map.png" alt="병원비 지도" class="hidden size-8 shrink-0 object-contain sm:block" width="32" height="32" />
+          <label for="map-item-select" class="sr-only">진료 항목 선택</label>
+          <select id="map-item-select" class="input h-9 w-auto min-w-[210px] font-semibold text-foreground md:text-[13.5px]">
+            <option value="HE1110000">허리 MRI 불러오는 중...</option>
+          </select>
+
+          <div class="relative min-w-[180px] flex-1 max-w-xs">
+            <i data-lucide="search" class="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true"></i>
+            <label for="map-search" class="sr-only">병원명 또는 지역 검색</label>
+            <input id="map-search" type="search" placeholder="병원명·지역 검색 (예: 바른세상, 구미, 분당)"
+              class="input h-9 pl-9 text-base md:text-[13px]" autocomplete="off" />
+          </div>
+
+          <div id="map-region-presets" class="flex min-w-0 flex-1 gap-1.5 overflow-x-auto pb-0.5" role="group" aria-label="지역 빠른 이동"></div>
+        </div>
+
+        <!-- Affordability Legend + Live Area Stats + Smart Filters -->
+        <div class="flex flex-wrap items-center justify-between gap-2 text-[12px]">
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="inline-flex items-center gap-2.5 rounded-lg bg-slate-50 px-2.5 py-1 text-[11.5px] font-semibold tabular">
+              <span class="inline-flex items-center gap-1 text-emerald-700"><span class="size-2 rounded-full bg-emerald-600"></span><span id="map-legend-cheap">저렴</span></span>
+              <span class="inline-flex items-center gap-1 text-blue-700"><span class="size-2 rounded-full bg-blue-600"></span>평균대</span>
+              <span class="inline-flex items-center gap-1 text-rose-700"><span class="size-2 rounded-full bg-rose-600"></span><span id="map-legend-high">고가</span></span>
+            </div>
+            <div class="hidden items-center gap-3 text-[12px] text-muted-foreground tabular xl:flex">
+              <span>표시 <strong id="map-stat-count" class="text-foreground">-</strong></span>
+              <span>최저 <strong id="map-stat-min" class="text-emerald-700">-</strong></span>
+              <span>평균 <strong id="map-stat-avg" class="text-foreground">-</strong></span>
+              <span>최고 <strong id="map-stat-max" class="text-rose-600">-</strong></span>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button id="map-filter-cheap" type="button" class="map-filter-btn" aria-pressed="false">저렴한 곳만</button>
+            <button id="map-filter-s24" type="button" class="map-filter-btn" aria-pressed="false">실손24</button>
+            <button id="map-filter-koiha" type="button" class="map-filter-btn" aria-pressed="false">국가인증</button>
+            <button id="map-filter-no-special" type="button" class="map-filter-btn" aria-pressed="true">군·특수 제외</button>
+            <button id="map-toggle-regions" type="button" class="map-filter-btn" aria-pressed="false">
+              <i data-lucide="bar-chart-3" class="size-3.5" aria-hidden="true"></i>
+              17개 시도 비교
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Interactive Split Body: Synced Hospital List (Left) + Live Naver Map (Right) -->
+      <div class="flex min-h-0 flex-1 flex-col-reverse overflow-hidden lg:grid lg:grid-cols-[360px_1fr]">
+        <!-- Left Synced Price-Ranked Hospital List -->
+        <div id="map-list-pane" class="flex min-h-0 h-[44%] flex-col border-t border-border bg-card lg:h-full lg:border-r lg:border-t-0">
+          <div class="flex shrink-0 items-center justify-between gap-2 border-b border-border bg-slate-50/70 px-4 py-2">
+            <span class="text-[12px] font-bold text-foreground">현재 지도 영역 병원 목록</span>
+            <label for="map-sort-select" class="sr-only">정렬 기준</label>
+            <select id="map-sort-select" class="rounded-md border border-border bg-card px-2 py-1 text-[12px] font-medium text-foreground">
+              <option value="cheap">가격 낮은 순</option>
+              <option value="expensive">가격 높은 순</option>
+              <option value="name">병원명 순</option>
+            </select>
+          </div>
+
+          <!-- Collapsible 17-Sido Regional Average Comparison Panel -->
+          <div id="map-region-bars" hidden class="max-h-64 shrink-0 overflow-y-auto border-b border-border bg-slate-50/50 px-3.5 py-3"></div>
+
+          <!-- Ranked Hospital Cards -->
+          <div id="map-hosp-list" class="min-h-0 flex-1 overflow-y-auto" aria-live="polite"></div>
+        </div>
+
+        <!-- Right Live Naver Dynamic Map Canvas -->
+        <div id="naver-map-wrap" class="relative min-h-[260px] flex-1 bg-slate-100 lg:h-full">
+          <div id="naver-map" class="h-full w-full" aria-label="네이버 병원비 비교 지도"></div>
+
+          <!-- Top-left floating mode status pill -->
+          <div class="pointer-events-none absolute left-3 top-3 z-10 flex max-w-[calc(100%-6rem)] flex-wrap items-center gap-2">
+            <div id="map-mode-pill" class="pointer-events-auto rounded-full border border-slate-200/90 bg-white/95 px-3 py-1.5 text-[12px] font-semibold text-foreground shadow-md backdrop-blur">
+              네이버 지도를 불러오는 중...
+            </div>
+          </div>
+
+          <!-- Bottom-right quick map camera controls -->
+          <div class="absolute bottom-4 right-3 z-10 flex flex-col gap-1.5">
+            <button id="map-btn-national" type="button" class="btn shadow-md" data-variant="outline" data-size="sm">
+              <i data-lucide="globe" class="size-3.5" aria-hidden="true"></i>
+              전국 비교
+            </button>
+            <button id="map-btn-locate" type="button" class="btn shadow-md" data-variant="outline" data-size="sm">
+              <i data-lucide="crosshair" class="size-3.5" aria-hidden="true"></i>
+              내 주변
+            </button>
+          </div>
+
+          <!-- Selected Hospital Floating Comparison Sheet -->
+          <div id="map-detail-card" hidden
+            class="surface-card absolute bottom-4 left-3 right-3 z-20 max-h-[65%] overflow-y-auto p-4 shadow-2xl sm:max-w-lg"></div>
+
+          <!-- Graceful Auth / Loading Fallback Banner -->
+          <div id="map-overlay-msg" hidden
+            class="surface-card absolute left-1/2 top-1/2 z-20 w-[92%] max-w-md -translate-x-1/2 -translate-y-1/2 p-5 text-center shadow-xl"></div>
         </div>
       </div>
     </section>
@@ -403,6 +514,10 @@
         <i data-lucide="message-square" class="size-4" aria-hidden="true"></i>
         <span>AI 상담</span>
       </button>
+      <button id="mob-tab-map" data-view="map" type="button" class="mob-dock-btn nav-view-btn" aria-selected="false" aria-pressed="false">
+        <i data-lucide="map-pin" class="size-4" aria-hidden="true"></i>
+        <span>병원비 지도</span>
+      </button>
       <button id="mob-tab-tools" data-view="silson" type="button" class="mob-dock-btn nav-view-btn" aria-selected="false" aria-pressed="false">
         <i data-lucide="calculator" class="size-4" aria-hidden="true"></i>
         <span>실손 계산기</span>
@@ -419,6 +534,6 @@
   <div id="toast" role="status" aria-live="polite" hidden
     class="fixed bottom-20 left-1/2 z-50 -translate-x-1/2 rounded-xl bg-slate-900 px-4 py-2.5 text-[13px] font-medium text-white shadow-xl md:bottom-auto md:left-auto md:right-6 md:top-16 md:translate-x-0"></div>
 
-  <script type="module" src="/app.js?v=3.0"></script>
+  <script type="module" src="/app.js?v=3.1"></script>
 </body>
 </html>
