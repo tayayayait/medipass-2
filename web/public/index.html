@@ -14,7 +14,7 @@
     href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
 
   <!-- Tailwind CSS v4 + Basecoat — 사전 빌드 프로덕션 CSS -->
-  <link rel="stylesheet" href="/styles.css?v=3.2" />
+  <link rel="stylesheet" href="/styles.css?v=3.3" />
 
   <!-- Marked 15 + DOMPurify 3 (XSS-safe Markdown rendering) -->
   <script src="https://cdn.jsdelivr.net/npm/marked@15.0.7/marked.min.js"></script>
@@ -244,7 +244,7 @@
     <!-- ==================== VIEW 1.5: 네이버 지도 전국 병원비 비교 ==================== -->
     <section id="panel-map" hidden class="workspace-view flex min-h-0 flex-1 flex-col overflow-hidden" role="tabpanel" aria-labelledby="tab-map">
       <!-- Top Controls & Regional Filter Strip -->
-      <div class="relative z-30 shrink-0 space-y-2.5 border-b border-border bg-card px-4 py-3 lg:px-5">
+      <div class="relative z-[120] shrink-0 space-y-2.5 border-b border-border bg-card px-4 py-3 lg:px-5">
         <div class="flex flex-wrap items-center gap-2">
           <img src="/assets/feat-map.png" alt="병원비 지도" class="hidden size-8 shrink-0 object-contain sm:block" width="32" height="32" />
           <label for="map-item-select" class="sr-only">진료 항목 선택</label>
@@ -274,7 +274,7 @@
 
             <!-- Full 17-Sido + Key Hubs Floating Popover (anchored to full top bar — never overflows right!) -->
             <div id="map-region-popover" hidden role="dialog" aria-label="전국 17개 시도 및 주요 지역 선택"
-              class="surface-card absolute left-3 right-3 top-[calc(100%-4px)] z-50 max-h-[75vh] overflow-y-auto p-4 shadow-2xl sm:left-4 sm:right-auto sm:w-[520px]">
+              class="surface-card absolute left-3 right-3 top-[calc(100%-4px)] z-[150] max-h-[75vh] overflow-y-auto p-4 shadow-2xl sm:left-4 sm:right-auto sm:w-[520px]">
               <div class="flex items-center justify-between border-b border-border pb-2.5">
                 <div>
                   <p class="text-[13.5px] font-bold text-foreground">지역 선택 · 전국 17개 시도</p>
@@ -353,7 +353,7 @@
         </div>
 
         <!-- Right Live Naver Dynamic Map Canvas -->
-        <div id="naver-map-wrap" class="relative min-h-[260px] flex-1 bg-slate-100 lg:h-full">
+        <div id="naver-map-wrap" class="relative isolate z-[1] min-h-[260px] flex-1 bg-slate-100 lg:h-full">
           <div id="naver-map" class="h-full w-full" aria-label="네이버 병원비 비교 지도"></div>
 
           <!-- Top-left floating mode status pill -->
